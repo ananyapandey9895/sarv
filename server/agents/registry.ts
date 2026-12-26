@@ -6,6 +6,10 @@ export interface AgentDef {
 }
 const agents = new Map<string, AgentDef>()
 /** Adding an agent takes one registerAgent call. The router, API and interface read from here. */
-export function registerAgent(a: AgentDef) { if (agents.has(a.id)) throw new Error(`Duplicate agent ${a.id}`); agents.set(a.id, a) }
+export function registerAgent(a: AgentDef) {
+  if (a.id === 'auto') throw new Error('"auto" means no agent has been chosen yet, so an agent cannot use it as an id.')
+  if (agents.has(a.id)) throw new Error(`Duplicate agent ${a.id}`)
+  agents.set(a.id, a)
+}
 export const getAgent = (id: string) => agents.get(id)
 export const allAgents = () => [...agents.values()]
