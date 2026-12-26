@@ -21,7 +21,7 @@ export class BrowserVoice {
     this.ctx = new AudioContext()
     void this.ctx.resume() // Some devices only settle this once audio is flowing.
     try { this.media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }) }
-    catch { this.stop(); throw new Error('CallMate can’t hear you. Allow the microphone in your browser settings, then try again.') }
+    catch { this.stop(); throw new Error('Ringo can’t hear you. Allow the microphone in your browser settings, then try again.') }
     if (this.ended) return this.release()
     await this.ctx.audioWorklet.addModule('/mic-worklet.js')
     this.ws = new WebSocket(`${location.origin.replace('http', 'ws')}/ws/voice?conversation=${conversation}`)

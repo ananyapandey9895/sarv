@@ -39,7 +39,7 @@ function App() {
   }, [user?.id])
 
   if (err) return <div className="grid h-full place-content-center gap-3 p-6 text-center"><p role="alert">{err}</p><button className="btn-booth" onClick={boot}>Try again</button><a className="text-link underline" href="tel:112">Emergency? Dial 112</a></div>
-  if (!status || !user) return <div className="grid h-full place-content-center" aria-busy="true"><img src="/icon.svg" alt="Loading CallMate" className="breathe size-14" /></div>
+  if (!status || !user) return <div className="grid h-full place-content-center" aria-busy="true"><img src="/icon.svg" alt="Loading Ringo" className="breathe size-14" /></div>
   const agent: Ap['agent'] = id => status.agents.find(a => a.id === id)
   const ctx: Ap = { status, user, setUser, language, setLanguage: l => { setLang(l); localStorage.setItem('language', l); void api('PATCH', '/me', { language: l }).catch(() => {}) }, location: loc, setLocation: l => { setLoc(l); sessionStorage.setItem('location', JSON.stringify(l)) }, go, toast, calls, onEvent: f => { subs.current.add(f); return () => { subs.current.delete(f) } }, agent, refreshList }
   const cid = path.match(/^\/c\/([\w-]+)/)?.[1]
@@ -65,5 +65,5 @@ function App() {
     </Ctx>
   )
 }
-const Brand = ({ go }: { go: (p: string) => void }) => <a href="/" onClick={e => { e.preventDefault(); go('/') }} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xl font-extrabold"><img src="/icon.svg" alt="" className="size-7" />CallMate</a>
+const Brand = ({ go }: { go: (p: string) => void }) => <a href="/" onClick={e => { e.preventDefault(); go('/') }} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xl font-extrabold"><img src="/icon.svg" alt="" className="size-7" />Ringo</a>
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

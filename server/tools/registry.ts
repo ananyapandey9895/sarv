@@ -154,7 +154,7 @@ registerTool({
   },
 })
 registerTool({
-  name: 'create_reminder', description: 'Save a reminder. It appears in the CallMate web app and can be added to a calendar.',
+  name: 'create_reminder', description: 'Save a reminder. It appears in the Ringo web app and can be added to a calendar.',
   schema: z.object({ text: z.string().min(2).max(200), due: z.string().describe('ISO 8601 with offset, e.g. 2027-01-05T10:00:00+05:30') }),
   run: async (a, c) => {
     const due = new Date(a.due)

@@ -66,7 +66,7 @@ const exotelProvider: Provider = {
   },
 }
 export function provider(): Provider | null {
-  if (!/^https:/.test(config.publicUrl) && !process.env.CALLMATE_NO_DOTENV) return null
+  if (!/^https:/.test(config.publicUrl) && !process.env.RINGO_NO_DOTENV) return null
   if (config.telephony === 'twilio' && config.twilio.sid && config.twilio.token && config.twilio.number) return twilioProvider
   if (config.telephony === 'exotel' && config.exotel.sid && config.exotel.key && config.exotel.token && config.exotel.number) return exotelProvider
   return null

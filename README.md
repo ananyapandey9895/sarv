@@ -1,13 +1,8 @@
-<h1><img src="web/public/icon.svg" width="34" alt=""> CallMate AI</h1>
+<h1><img src="web/public/icon.svg" width="34" alt=""> Ringo</h1>
 
-**Whatever the problem, there's an agent you can talk to.** CallMate gives people in India 11 specialist AI agents they can chat with, talk to in the browser, call on the phone or message on WhatsApp, in their own language. With your permission, an agent can also make the phone call for you.
+**Whatever the problem, there's an agent you can talk to.** Ringo gives people in India 11 specialist AI agents they can chat with, talk to in the browser, call on the phone or message on WhatsApp, in their own language. With your permission, an agent can also make the phone call for you.
 
 Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Open Initiative Track.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/home-dark.png">
-  <img src="docs/home.png" alt="CallMate home screen: a question box with a Talk button, emergency numbers, and cards for each agent">
-</picture>
 
 ## Why it's different
 
@@ -33,17 +28,13 @@ Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Op
 | Automobile & Roadside | "My car won't start" |
 | Daily Life | "Remind me to pay rent on the 1st at 10 am" |
 
-You don't have to choose one. Just ask, and CallMate picks the agent, or uses two together when a request needs both.
+You don't have to choose one. Just ask, and Ringo picks the agent, or uses two together when a request needs both.
 
 ## In an emergency
 
-<img src="docs/emergency.png" width="280" align="right" alt="Emergency screen on a phone, with large Dial 112 and Dial 108 buttons, first-aid steps and a nearby hospital">
-
 Describe an emergency and the 112 and 108 buttons appear at once, with first steps and nearby hospitals. This part uses fixed rules, not the AI model, so it works even when the model is unavailable.
 
-The buttons open your own phone's dialler, because internet calling services such as Twilio don't carry emergency calls in India. CallMate can't send an ambulance and never says that one is coming.
-
-<br clear="right">
+The buttons open your own phone's dialler, because internet calling services such as Twilio don't carry emergency calls in India. Ringo can't send an ambulance and never says that one is coming.
 
 ## Quick start
 
@@ -68,7 +59,7 @@ Open http://localhost:8787. `npm run doctor` makes one small real request to eac
 
 ### Optional services
 
-CallMate runs without these. When a live source is missing, the agent says so instead of guessing.
+Ringo runs without these. When a live source is missing, the agent says so instead of guessing.
 
 | Service | Adds | Settings in `.env` |
 |---|---|---|

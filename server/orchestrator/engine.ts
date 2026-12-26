@@ -32,7 +32,7 @@ function systemPrompt(a: AgentDef, c: { conv: Conversation; user: User; channel:
   const spoken = c.channel === 'voice' || c.channel === 'phone'
   const l = lang(c.language) ?? lang('en')!
   return [
-    `You are the ${a.name} specialist in CallMate, an assistant for people in India. It is ${now()} India time.`,
+    `You are the ${a.name} specialist in Ringo, an assistant for people in India. It is ${now()} India time.`,
     a.instructions,
     `RULES
 - Names, addresses, phone numbers, prices, listings, openings and availability must come from tool results in this conversation. If a tool has nothing or fails, say that plainly. Never fill the gap from memory.

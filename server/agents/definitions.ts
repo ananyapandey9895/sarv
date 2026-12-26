@@ -65,7 +65,7 @@ registerAgent({
   description: 'Plan a budget, work out an EMI and understand money without the jargon.',
   capabilities: ['Budget planning', 'EMI calculator', 'Savings goals', 'Products explained', 'Fraud help'],
   prompts: ['EMI on ₹30 lakh at 8.5% for 20 years', 'Plan a budget on a ₹45,000 salary', 'SIP aur FD mein kya fark hai?', 'I think I was scammed on UPI'],
-  notice: 'Financial education, not investment advice. CallMate never moves money.',
+  notice: 'Financial education, not investment advice. Ringo never moves money.',
   tools: ['calculate_emi', 'plan_budget', 'web_search', 'official_search', 'helplines', 'create_reminder'],
   keywords: /\b(emi|loan|budget|salary|savings?|invest\w*|sip|fd|mutual fund|tax|insurance|credit card|upi|scam\w*|fraud|paisa|paise)\b|लोन|बचत|पैसे|बजट/i,
   instructions: `You teach practical money skills.

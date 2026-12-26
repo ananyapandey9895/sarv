@@ -67,7 +67,7 @@ export function Chat({ id }: { id: string }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
-        <AgentIcon agent={agent} className="size-6" /><h1 className="mr-auto text-lg font-bold">{agent?.name ?? 'CallMate'}</h1>
+        <AgentIcon agent={agent} className="size-6" /><h1 className="mr-auto text-lg font-bold">{agent?.name ?? 'Ringo'}</h1>
         <LanguagePicker value={conv.language} onChange={language => { app.setLanguage(language); void patch({ language }) }} />
         <LocationPicker value={conv.location} conversation={id} onChange={l => { app.setLocation(l); setConv({ ...conv, location: l }) }} />
         <button className="btn-booth px-3" onClick={() => setCallMe(true)}><Phone className="size-4" aria-hidden />Call me</button>
