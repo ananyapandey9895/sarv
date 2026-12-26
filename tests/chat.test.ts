@@ -38,11 +38,26 @@ test('scenarios 5 and 10: replies follow the user’s language', async () => {
 })
 test('scenario 9: switching topic re-routes, and an agent can hand over', async () => {
   const c = await Client.guest(), id = await c.conv()
-  state.chat = b => isRouter(b) ? { json: { agent: /mechanic/.test(b.messages[1].content.split('Latest message:')[1]) ? 'auto' : 'career', also: [], reason: 'x' } } : { text: 'Sure.' }
-  assert.equal((await c.say(id, 'find me a job')).agent, 'career'); assert.equal((await c.say(id, 'my car needs a mechanic')).agent, 'auto')
+  state.chat = b => isRouter(b) ? { json: { agent: /mechanic/.test(b.messages[1].content.split('Latest message:')[1]) ? 'vehicle' : 'career', also: [], reason: 'x' } } : { text: 'Sure.' }
+  assert.equal((await c.say(id, 'find me a job')).agent, 'career'); assert.equal((await c.say(id, 'my car needs a mechanic')).agent, 'vehicle')
   const pinned = await c.conv({ agent: 'tutor' })
   state.chat = b => /You are the Tutor/.test(b.messages[0].content) ? { tools: [['handoff_to_agent', { agent: 'finance', reason: 'loan' }]] } : { text: 'EMI help.' }
   const r = await c.say(pinned, 'work out my loan'); assert.equal(r.agent, 'finance'); assert.equal(r.text.trim(), 'EMI help.')
+})
+test('a new conversation has no agent, and choosing the vehicle agent keeps it', async () => {
+  const c = await Client.guest(), agents = (await c.req('GET', '/api/status')).data.agents
+  assert.ok(!agents.some((a: any) => a.id === 'auto'), 'no agent may use the "not chosen yet" id')
+  const id = await c.conv({ agent: 'vehicle' })
+  state.chat = b => isRouter(b) ? { json: { agent: 'career', also: [], reason: 'x' } } : { text: 'Sure.' }
+  assert.equal((await c.say(id, 'find me a job')).agent, 'vehicle', 'a chosen agent is not re-routed')
+})
+test('chats saved under the old vehicle id are moved, and unstarted chats are left alone', async () => {
+  const c = await Client.guest(), old = await c.conv(), fresh = await c.conv()
+  await db.q(`insert into messages(id,conversation_id,role,agent_id,content) values('old-vehicle',$1,'assistant','auto','Check the battery.')`, [old])
+  await db.migrate(); await db.migrate()
+  const moved = (await c.req('GET', `/api/conversations/${old}`)).data
+  assert.equal(moved.agent_id, 'vehicle'); assert.equal(moved.messages[0].agent_id, 'vehicle')
+  assert.equal((await c.req('GET', `/api/conversations/${fresh}`)).data.agent_id, 'auto')
 })
 test('scenario 11: two agents work on one request', async () => {
   const c = await Client.guest(), id = await c.conv()

@@ -48,6 +48,13 @@ export async function initDb(dir = config.dataDir) {
     closeFn = () => lite.close()
     await lite.exec(SCHEMA)
   }
+  await migrate()
+}
+/** The vehicle agent used to have the id "auto", which also means "no agent chosen yet". Safe to run again. */
+export async function migrate() {
+  await q(`update conversations c set agent_id='vehicle' where agent_id='auto' and exists(select 1 from messages m where m.conversation_id=c.id and m.agent_id='auto')`)
+  await q(`update messages set agent_id='vehicle' where agent_id='auto'`)
+  await q(`update metrics set agent_id='vehicle' where agent_id='auto'`)
 }
 export const q = <T = Row>(sql: string, params: unknown[] = []) => run(sql, params) as Promise<T[]>
 export const one = async <T = Row>(sql: string, params: unknown[] = []) => (await q<T>(sql, params))[0] as T | undefined

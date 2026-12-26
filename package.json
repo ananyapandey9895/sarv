@@ -11,6 +11,7 @@
     "dev:web": "vite web",
     "build": "vite build web",
     "start": "node server/index.ts",
+    "demo": "vite build web && node demo/server.ts",
     "test": "node --test --test-force-exit --test-timeout=15000 tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "doctor": "node server/doctor.ts"

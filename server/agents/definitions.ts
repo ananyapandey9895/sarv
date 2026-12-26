@@ -133,7 +133,7 @@ registerAgent({
   voiceIntro: 'I can help with your crop, the weather and mandi prices.',
 })
 registerAgent({
-  id: 'auto', name: 'Automobile & Roadside', short: 'Vehicle', icon: 'car',
+  id: 'vehicle', name: 'Automobile & Roadside', short: 'Vehicle', icon: 'car',
   description: 'Broken down or due a service? Find mechanics, fuel and charging close by.',
   capabilities: ['Breakdown help', 'Mechanics nearby', 'Petrol and EV', 'Maintenance', 'Call a garage'],
   prompts: ['My car won’t start', 'Mechanic near me', 'EV charging near Connaught Place', 'Gaadi garam ho rahi hai, kya karun?'],
