@@ -65,5 +65,5 @@ function App() {
     </Ctx>
   )
 }
-const Brand = ({ go }: { go: (p: string) => void }) => <a href="/" onClick={e => { e.preventDefault(); go('/') }} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xl font-extrabold"><img src="/icon.svg" alt="" className="size-9" />Ringo</a>
+const Brand = ({ go }: { go: (p: string) => void }) => <a href="/" onClick={e => { e.preventDefault(); go('/') }} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xl font-bold"><img src="/icon.svg" alt="" className="size-8" />Ringo</a>
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)

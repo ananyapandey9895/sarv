@@ -4,7 +4,7 @@ import { api, prettyPhone, type Agent, type Call } from './api'
 import { pending } from './Chat'
 import { Composer } from './Composer'
 import { LanguagePicker, LocationPicker } from './Pickers'
-import { AgentIcon, AgentTile, CALL_STATUS, hue, Ringo, useApp } from './ui'
+import { AgentIcon, AgentTile, CALL_STATUS, useApp } from './ui'
 
 export function Home({ recent }: { recent: string[] }) {
   const app = useApp(), { status } = app, [filter, setFilter] = useState('')
@@ -19,29 +19,25 @@ export function Home({ recent }: { recent: string[] }) {
   const recents = recent.map(app.agent).filter((a): a is Agent => !!a).slice(0, 4)
   return (
     <div className="h-full overflow-y-auto"><div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-8 sm:py-12">
-      <section className="grid grid-cols-[minmax(0,1fr)] items-center gap-8 rounded-3xl bg-booth p-5 text-on-booth sm:p-10 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
-          <h1 className="text-4xl font-extrabold sm:text-5xl">What can I help you with?</h1>
-          <p className="text-lg">Hi, I’m Ringo. Ask me in your own language, by chat or by call.</p>
-          <div className="text-ink"><Composer onSend={text => open('auto', { text })} onVoice={() => open('auto', { voice: true })} language={app.language} placeholder="2BHK in Noida under ₹20,000" /></div>
-          <div className="flex flex-wrap gap-2"><LanguagePicker value={app.language} onChange={app.setLanguage} /><LocationPicker value={app.location} onChange={app.setLocation} />
-            {status.telephony.provider && <a className="btn-line tabular-nums" href={`tel:${status.telephony.number}`}><Phone className="size-4" aria-hidden />{prettyPhone(status.telephony.number)}</a>}</div>
-          {!status.services.sarvam && <p role="alert" className="font-medium">Agents can’t answer yet. Add <code className="font-mono">SARVAM_API_KEY</code> to the server’s <code className="font-mono">.env</code> file and restart it.</p>}
-        </div>
-        <Ringo className="ring-hello hidden size-52 lg:block" />
+      <section className="grid grid-cols-[minmax(0,1fr)] gap-5 rounded-2xl bg-hero p-5 text-on-hero sm:p-10">
+        <h1 className="text-3xl font-bold sm:text-4xl">What can I help you with?</h1>
+        <p className="max-w-2xl text-lg">Specialist AI agents for health, housing, work, money and more. Chat or call in your own language.</p>
+        <div className="max-w-3xl text-ink"><Composer onSend={text => open('auto', { text })} onVoice={() => open('auto', { voice: true })} language={app.language} placeholder="2BHK in Noida under ₹20,000" /></div>
+        <div className="flex flex-wrap gap-2"><LanguagePicker value={app.language} onChange={app.setLanguage} /><LocationPicker value={app.location} onChange={app.setLocation} />
+          {status.telephony.provider && <a className="btn-line tabular-nums" href={`tel:${status.telephony.number}`}><Phone className="size-4" aria-hidden />{prettyPhone(status.telephony.number)}</a>}</div>
+        {!status.services.sarvam && <p role="alert">Agents can’t answer yet. Add <code className="font-mono">SARVAM_API_KEY</code> to the server’s <code className="font-mono">.env</code> file and restart it.</p>}
       </section>
-      <section className="-mt-4 flex flex-wrap items-center gap-3 px-1" aria-label="Emergency numbers"><p className="font-semibold">Emergency? Dial from your own phone:</p><a className="btn-alert" href="tel:112"><Phone className="size-4" aria-hidden />112</a><a className="btn-alert" href="tel:108"><Phone className="size-4" aria-hidden />108 ambulance</a></section>
+      <section className="-mt-4 flex flex-wrap items-center gap-3" aria-label="Emergency numbers"><p className="font-semibold">In an emergency, dial from your own phone</p><a className="btn-alert" href="tel:112"><Phone className="size-4" aria-hidden />112</a><a className="btn-alert" href="tel:108"><Phone className="size-4" aria-hidden />108 ambulance</a></section>
       {recents.length > 0 && <section className="grid gap-3"><h2 className="text-xl font-bold">Recently used</h2><div className="flex flex-wrap gap-2">{recents.map(a => <button key={a.id} className="btn-line" onClick={() => open(a.id)}><AgentIcon agent={a} className="size-4" />{a.name}</button>)}</div></section>}
       <section className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">All agents</h2><label className="w-full sm:w-64"><span className="sr-only">Filter agents</span><input type="search" className="field" placeholder="Filter agents" value={filter} onChange={e => setFilter(e.target.value)} /></label></div>
         {!shown.length && <p>No agent matches “{filter}”. Ask in the box above and we’ll find the right one.</p>}
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map(a => (
-          <li key={a.id} className="tint flex flex-col gap-3 rounded-3xl p-5" style={hue(a.id)}>
-            <div className="flex items-center gap-3"><AgentTile agent={a} big /><h3 className="text-xl font-bold">{a.name}</h3></div>
+          <li key={a.id} className="panel flex flex-col gap-3 p-5 transition-shadow duration-150 hover:shadow-pop">
+            <div className="flex items-center gap-3"><AgentTile agent={a} big /><h3 className="text-lg font-semibold">{a.name}</h3></div>
             <p>{a.description}</p>
-            <p className="text-sm">{a.capabilities.slice(0, 4).join(', ')}</p>
-            <button className="min-h-11 rounded-xl bg-raised px-4 py-2 text-left font-medium hover:bg-booth hover:text-on-booth" onClick={() => open(a.id, { text: a.prompts[0] })}>“{a.prompts[0]}”</button>
-            <div className="mt-auto flex gap-2 pt-1"><button className="btn-line flex-1" onClick={() => open(a.id)} aria-label={`Chat with ${a.name}`}><MessageSquare className="size-4" aria-hidden />Chat</button><button className="btn-booth flex-1" onClick={() => open(a.id, status.telephony.provider ? { call: true } : { voice: true })} aria-label={`${status.telephony.provider ? 'Call' : 'Talk to'} ${a.name}`}><Phone className="size-4" aria-hidden />{status.telephony.provider ? 'Call' : 'Talk'}</button></div>
+            <p className="text-sm text-muted">{a.capabilities.slice(0, 4).join(', ')}</p>
+            <div className="mt-auto flex gap-2 pt-1"><button className="btn-line flex-1" onClick={() => open(a.id)} aria-label={`Chat with ${a.name}`}><MessageSquare className="size-4" aria-hidden />Chat</button><button className="btn-soft flex-1" onClick={() => open(a.id, status.telephony.provider ? { call: true } : { voice: true })} aria-label={`${status.telephony.provider ? 'Call' : 'Talk to'} ${a.name}`}><Phone className="size-4" aria-hidden />{status.telephony.provider ? 'Call' : 'Talk'}</button></div>
           </li>))}</ul>
       </section>
     </div></div>
@@ -63,7 +59,7 @@ export function Calls() {
     </article>)}
   </Page>
 }
-export const Page = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="h-full overflow-y-auto"><div className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-8"><h1 className="text-3xl font-extrabold">{title}</h1>{children}</div></div>
+export const Page = ({ title, children }: { title: string; children: React.ReactNode }) => <div className="h-full overflow-y-auto"><div className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-8"><h1 className="text-3xl font-bold">{title}</h1>{children}</div></div>
 
 export function Insights() {
   const { agent } = useApp(), [d, setD] = useState<any>(null), [err, setErr] = useState('')

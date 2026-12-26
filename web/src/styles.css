@@ -1,4 +1,4 @@
-/* Hallmark · v2.0.0 · shape: app screen · theme: custom (STD/PCO booth) · genre: playful · signature: the call booth panel · deal: declined, none suited an emergency tool */
+/* Hallmark · v2.0.0 · shape: app screen · theme: custom (deep green on white) · genre: modern-minimal · signature: the call booth panel · deal: declined, none suited an emergency tool */
 /* critique: accent reserved for talking and calling; red reserved for emergencies; one type family across ten scripts */
 @import 'tailwindcss';
 @import '@fontsource-variable/anek-latin';
@@ -15,27 +15,25 @@
 
 :root {
   color-scheme: light;
-  --paper: #ffffff; --raised: #ffffff; --sunk: #fff6d6; --line: #efe6c8; --line-strong: #8d83a8;
-  --ink: #2a1f4d; --muted: #5f567c;
-  --booth: #ffd22e; --booth-deep: #ffc400; --on-booth: #2a1f4d; --link: #5a32c8;
-  --alert: #d42a3c; --alert-soft: #ffeef0; --on-alert: #ffffff; --good: #1d6b3f;
-  --shadow: 0 10px 28px rgb(42 31 77 / 0.14);
-  --tint-l: 0.95; --tint-c: 0.045; --tile-l: 0.55; --tile-c: 0.17;
-  --on-tile: #ffffff;
+  --paper: #ffffff; --raised: #ffffff; --sunk: #f3f7f5; --line: #dfe7e3; --line-strong: #82918b;
+  --ink: #12211c; --muted: #51615b;
+  --booth: #0b6b55; --booth-deep: #085443; --on-booth: #ffffff; --soft: #e2f2ec; --on-soft: #085443; --hero: #0a4f40; --on-hero: #ffffff; --link: #0b6b55;
+  --alert: #c2272d; --alert-soft: #fdeeee; --on-alert: #ffffff; --good: #0b6b55;
+  --shadow: 0 1px 2px rgb(18 33 28 / 0.06), 0 10px 28px rgb(18 33 28 / 0.1);
   --face: 'Anek Latin Variable', 'Anek Devanagari Variable', 'Anek Bangla Variable', 'Anek Tamil Variable', 'Anek Telugu Variable', 'Anek Kannada Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable', 'Anek Gurmukhi Variable', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #241a45; --raised: #32265c; --sunk: #2d2153; --line: #493b7a; --line-strong: #9a8cc9;
-  --ink: #fbf8ff; --muted: #cbc1e8; --booth: #ffd22e; --booth-deep: #ffde62; --on-booth: #2a1f4d; --link: #c9b3ff;
-  --alert: #ff8f9b; --alert-soft: #4d2350; --on-alert: #2a1f4d; --good: #7fd6a2;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.3);
-  --tint-l: 0.37; --tint-c: 0.08; --tile-l: 0.6; --tile-c: 0.17;
+  --paper: #111917; --raised: #192421; --sunk: #16201d; --line: #2c3a36; --line-strong: #74867f;
+  --ink: #edf4f1; --muted: #a8b8b2;
+  --booth: #45cfa3; --booth-deep: #6bdcb8; --on-booth: #06231b; --soft: #1d3a32; --on-soft: #8fe6c8; --hero: #0c4639; --on-hero: #ffffff; --link: #6bdcb8;
+  --alert: #ff8d8d; --alert-soft: #3d2022; --on-alert: #2b0a0c; --good: #6bdcb8;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.35);
 }
 @theme inline {
   --color-paper: var(--paper); --color-raised: var(--raised); --color-sunk: var(--sunk); --color-line: var(--line); --color-line-strong: var(--line-strong);
-  --color-ink: var(--ink); --color-muted: var(--muted); --color-booth: var(--booth); --color-booth-deep: var(--booth-deep); --color-on-booth: var(--on-booth); --color-link: var(--link);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-booth: var(--booth); --color-soft: var(--soft); --color-on-soft: var(--on-soft); --color-hero: var(--hero); --color-on-hero: var(--on-hero); --color-booth-deep: var(--booth-deep); --color-on-booth: var(--on-booth); --color-link: var(--link);
   --color-alert: var(--alert); --color-alert-soft: var(--alert-soft); --color-on-alert: var(--on-alert); --color-good: var(--good);
   --font-sans: var(--face); --font-mono: var(--mono); --shadow-pop: var(--shadow);
 }
@@ -57,14 +55,11 @@
   .btn-line { @apply btn border border-line-strong bg-raised text-ink hover:bg-sunk; }
   .btn-alert { @apply btn bg-alert text-on-alert hover:opacity-90; }
   .btn-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink transition-colors duration-150 hover:bg-sunk disabled:opacity-40; }
-  /* Each agent sets --hue, and its card, tile and header take their colour from it. */
-  .tint { background: oklch(var(--tint-l) var(--tint-c) var(--hue)); }
-  .tile { @apply inline-grid shrink-0 place-items-center; color: var(--on-tile); background: oklch(var(--tile-l) var(--tile-c) var(--hue)); }
+  .tile { @apply inline-grid shrink-0 place-items-center bg-soft text-on-soft; }
+  .btn-soft { @apply btn bg-soft text-on-soft hover:bg-booth hover:text-on-booth; }
   .field { @apply min-h-11 w-full rounded-lg border border-line-strong bg-raised px-3 text-ink; }
   .panel { @apply rounded-xl border border-line bg-raised; }
 }
-@keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75%, 85%, 95% { transform: rotate(-9deg); } 80%, 90% { transform: rotate(9deg); } }
-.ring-hello { animation: ring 3.5s ease-in-out 3; }
 @keyframes breathe { 50% { opacity: 0.45; } }
 .breathe { animation: breathe 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {

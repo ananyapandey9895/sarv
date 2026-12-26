@@ -4,7 +4,7 @@ import { api, prettyPhone, stream, type Call, type Conversation, type Message } 
 import { Cards } from './Cards'
 import { Composer } from './Composer'
 import { LanguagePicker, LocationPicker } from './Pickers'
-import { AgentTile, CALL_STATUS, Dialog, hue, Rich, useApp } from './ui'
+import { AgentTile, CALL_STATUS, Dialog, Rich, useApp } from './ui'
 import { BrowserVoice, type VoiceState } from './voice'
 
 const TOOL: Record<string, string> = { find_places: 'Looking for places nearby', search_properties: 'Checking property sites', search_jobs: 'Looking for openings', web_search: 'Searching the web', official_search: 'Checking government sites', get_weather: 'Checking the forecast', get_route: 'Working out the route', mandi_prices: 'Getting mandi prices', calculate_emi: 'Doing the maths', plan_budget: 'Adding up your budget', make_quiz: 'Writing your quiz', request_call: 'Preparing the call', create_reminder: 'Saving your reminder', helplines: 'Finding the right number', set_location: 'Finding that place', handoff_to_agent: 'Bringing in a specialist' }
@@ -66,7 +66,7 @@ export function Chat({ id }: { id: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className={`flex flex-wrap items-center gap-2 px-4 py-2 ${agent ? 'tint' : 'bg-sunk'}`} style={hue(agent?.id)}>
+      <header className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
         <AgentTile agent={agent} /><h1 className="mr-auto text-lg font-bold">{agent?.name ?? 'Ringo'}</h1>
         <LanguagePicker value={conv.language} onChange={language => { app.setLanguage(language); void patch({ language }) }} />
         <LocationPicker value={conv.location} conversation={id} onChange={l => { app.setLocation(l); setConv({ ...conv, location: l }) }} />
@@ -75,7 +75,7 @@ export function Chat({ id }: { id: string }) {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-6">
           {!conv.messages.length && !live && <section className="grid gap-4">
-            <AgentTile agent={agent} big /><p className="max-w-prose text-xl font-medium">{agent?.description ?? 'Tell me what you need. I will bring in the right specialist.'}</p>
+            <AgentTile agent={agent} big /><p className="max-w-prose text-lg">{agent?.description ?? 'Tell me what you need. I will bring in the right specialist.'}</p>
             <div className="grid justify-items-start gap-2">{(agent?.prompts ?? ['Find a hospital near me', '2BHK in Noida under ₹20,000', 'Mujhe resume banana hai']).map(p => <button key={p} className="min-h-11 rounded-lg border border-line-strong bg-raised px-4 py-2 text-left hover:bg-sunk" onClick={() => send(p)}>{p}</button>)}</div>
           </section>}
           {conv.messages.map((m, i) => <div key={m.id} ref={m.id === asked ? latest : undefined} className="grid scroll-mt-4"><Bubble m={m} prev={conv.messages[i - 1]} actions={actions} ask={live ? undefined : send} language={conv.language} /></div>)}
@@ -99,7 +99,7 @@ export function Chat({ id }: { id: string }) {
     </div>
   )
 }
-/** The booth: the yellow panel that replaces the text box while you talk. */
+/** The booth: the panel that replaces the text box while you talk. */
 function Booth({ state, level, heard, muted, onMute, onInterrupt, onEnd }: { state: VoiceState; level: number; heard: string; muted: boolean; onMute: () => void; onInterrupt: () => void; onEnd: () => void }) {
   const bars = [0.35, 0.6, 0.85, 1, 0.75, 1, 0.8, 0.55, 0.3], loud = Math.min(1, level * 2.5)
   return (
@@ -124,7 +124,7 @@ function Bubble({ m, prev, actions, ask, language }: { m: Message; prev?: Messag
   const { toast, status } = useApp()
   const [fb, setFb] = useState(m.feedback ?? 0), [tr, setTr] = useState<string | null>(null), [busy, setBusy] = useState(false), audio = useRef<HTMLAudioElement | null>(null), [on, setOn] = useState(false)
   useEffect(() => () => audio.current?.pause(), [])
-  if (m.role === 'user') return <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-booth px-4 text-on-booth py-2.5 break-words whitespace-pre-wrap">{m.content}{m.channel !== 'web' && <span className="block text-sm">{{ voice: 'Spoken', phone: 'On the phone', whatsapp: 'On WhatsApp' }[m.channel]}</span>}</div>
+  if (m.role === 'user') return <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-soft px-4 text-ink py-2.5 break-words whitespace-pre-wrap">{m.content}{m.channel !== 'web' && <span className="block text-sm">{{ voice: 'Spoken', phone: 'On the phone', whatsapp: 'On WhatsApp' }[m.channel]}</span>}</div>
   const guess = () => { const t = m.content; for (const [r, l] of [[/[\u0900-\u097F]/, language === 'mr' ? 'mr' : 'hi'], [/[\u0B80-\u0BFF]/, 'ta'], [/[\u0C00-\u0C7F]/, 'te'], [/[\u0980-\u09FF]/, 'bn'], [/[\u0C80-\u0CFF]/, 'kn'], [/[\u0D00-\u0D7F]/, 'ml'], [/[\u0A80-\u0AFF]/, 'gu'], [/[\u0A00-\u0A7F]/, 'pa']] as const) if (r.test(t)) return l; return language === 'hinglish' ? 'hinglish' : 'en' }
   const listen = async () => {
     if (on) { audio.current?.pause(); return setOn(false) }
@@ -165,7 +165,7 @@ export function CallMe({ conv, onClose }: { conv: Conversation; onClose: () => v
   const [phone, setPhone] = useState(user.phone?.slice(3) ?? ''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), t = status.telephony
   const start = async () => { setBusy(true); setErr(''); try { await api<Call>('POST', '/calls/me', { conversationId: conv.id, phone }); toast('Your phone will ring in a few seconds.'); onClose() } catch (e) { setErr((e as Error).message) } finally { setBusy(false) } }
   return <Dialog title="Talk on the phone" onClose={onClose}>
-    {'missing' in t ? <div className="grid gap-3"><p>Phone calls aren’t connected on this server yet. You can still talk here with the yellow Talk button.</p><p className="text-muted">Whoever runs this server needs to set: {t.missing.join(', ')}.</p></div>
+    {'missing' in t ? <div className="grid gap-3"><p>Phone calls aren’t connected on this server yet. You can still talk here with the Talk button.</p><p className="text-muted">Whoever runs this server needs to set: {t.missing.join(', ')}.</p></div>
       : <div className="grid gap-5">
         <section className="grid gap-2"><h3 className="font-bold">Call us</h3><a className="btn-line text-lg tabular-nums" href={`tel:${t.number}`}><Phone className="size-4" aria-hidden />{prettyPhone(t.number)}</a>{user.phone && !user.hasPin && <p className="text-muted">Set a phone PIN in Settings to continue your chats when you call.</p>}</section>
         <section className="grid gap-2"><h3 className="font-bold">Or we call you</h3>
