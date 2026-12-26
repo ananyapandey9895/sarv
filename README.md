@@ -57,6 +57,14 @@ npm start
 
 Open http://localhost:8787. `npm run doctor` makes one small real request to each service you've set up and tells you what's working. No database setup is needed.
 
+### Try it without any keys
+
+```sh
+npm run demo
+```
+
+Open http://localhost:8788. This is the real app on made-up data: scripted answers, invented places and a pretend phone line. It ignores `.env`, never places a real call and forgets everything when it stops. Try "Find a hospital near me", "My car won't start" or "EMI on ₹30 lakh at 8.5% for 20 years". Create an account with any email to try "Call for me".
+
 ### Optional services
 
 Ringo runs without these. When a live source is missing, the agent says so instead of guessing.
@@ -139,6 +147,7 @@ flowchart LR
 | `server/sarvam` | Chat, speech and translation |
 | `server/voice`, `server/telephony` | Live voice and phone calls |
 | `web/src` | The interface |
+| `demo` | Demo mode and its made-up data |
 | `tests` | Test scenarios and stand-in services |
 
 **Adding an agent** takes one `registerAgent({ ... })` call in `server/agents/definitions.ts`. It then shows up in the router and the interface.
@@ -155,6 +164,7 @@ flowchart LR
 ## Development
 
 ```sh
+npm run demo        # the app on made-up data, on port 8788
 npm run dev         # server, restarts when you edit
 npm run dev:web     # interface with live reload, on port 5173
 npm test            # all tests; no keys needed and nothing is charged
