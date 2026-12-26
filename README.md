@@ -1,95 +1,191 @@
-# CallMate AI
+<h1><img src="web/public/icon.svg" width="34" alt=""> CallMate AI</h1>
 
-Whatever the problem, there is an agent you can talk to. Eleven specialists that people in India can reach by chat, browser voice, phone or WhatsApp, in their own language. Built on Sarvam AI.
+**Whatever the problem, there's an agent you can talk to.** CallMate gives people in India 11 specialist AI agents they can chat with, talk to in the browser, call on the phone or message on WhatsApp, in their own language. With your permission, an agent can also make the phone call for you.
 
-## Run it
+Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Open Initiative Track.
 
-Needs Node 24 or newer.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home-dark.png">
+  <img src="docs/home.png" alt="CallMate home screen: a question box with a Talk button, emergency numbers, and cards for each agent">
+</picture>
+
+## Why it's different
+
+- **It takes the next step.** Ask for a hospital and you get real places nearby. Tap "Call for me" and an AI caller rings them, asks your question and sends you a summary.
+- **One conversation, any channel.** Start on the web, then phone in and key in your PIN. The agent carries on where you left off.
+- **It doesn't make up contacts.** Any phone number that didn't come from a real source, or from you, is removed from the answer.
+- **You approve every call.** The approval card shows who will be called, why, and exactly which details will be shared.
+- **It speaks your language.** English, Hindi, Hinglish, Tamil, Telugu, Bengali, Marathi, Kannada, Malayalam, Gujarati and Punjabi. You can interrupt it mid-sentence.
+
+## Meet the agents
+
+| Agent | Ask it |
+|---|---|
+| Healthcare & Emergency | "Find a hospital near me" |
+| Real Estate | "2BHK in Noida Sector 62 under ₹20,000" |
+| Tutor & Education | "Photosynthesis Hindi mein samjhao" |
+| Legal Information | "My landlord won't return my deposit" |
+| Finance & Money | "EMI on ₹30 lakh at 8.5% for 20 years" |
+| Career & Jobs | "React internships in Bengaluru" |
+| Travel & Discovery | "3 days in Jaipur under ₹10,000" |
+| Government Services | "How do I update my Aadhaar address?" |
+| Agriculture & Farmers | "Gehu mein pehli sinchai kab karein?" |
+| Automobile & Roadside | "My car won't start" |
+| Daily Life | "Remind me to pay rent on the 1st at 10 am" |
+
+You don't have to choose one. Just ask, and CallMate picks the agent, or uses two together when a request needs both.
+
+## In an emergency
+
+<img src="docs/emergency.png" width="280" align="right" alt="Emergency screen on a phone, with large Dial 112 and Dial 108 buttons, first-aid steps and a nearby hospital">
+
+Describe an emergency and the 112 and 108 buttons appear at once, with first steps and nearby hospitals. This part uses fixed rules, not the AI model, so it works even when the model is unavailable.
+
+The buttons open your own phone's dialler, because internet calling services such as Twilio don't carry emergency calls in India. CallMate can't send an ambulance and never says that one is coming.
+
+<br clear="right">
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 24 or newer and a [Sarvam API key](https://indus.sarvam.ai).
 
 ```sh
+git clone https://github.com/ananyapandey9895/sarv.git
+cd sarv
 npm install
-cp .env.example .env      # add SARVAM_API_KEY at least
-npm run doctor            # makes one small real request to each service you configured
-npm run build && npm start
+cp .env.example .env
 ```
 
-Open http://localhost:8787. For interface work, run `npm run dev` and `npm run dev:web` side by side and open port 5173.
+Put your key after `SARVAM_API_KEY=` in `.env`, then:
 
-## Turn on phone calls
+```sh
+npm run doctor
+npm run build
+npm start
+```
 
-1. Get a public https address. For a demo: `brew install cloudflared`, then `cloudflared tunnel --url http://localhost:8787`. Put the address in `PUBLIC_URL`.
-2. **Twilio:** set `TELEPHONY_PROVIDER=twilio` and the three `TWILIO_` values. In the Twilio console:
-   - On your number, set "A call comes in" to webhook `PUBLIC_URL/telephony/twilio/voice` (POST).
-   - Under Voice, Geo permissions, allow India.
-   - For WhatsApp, set the sandbox's incoming message webhook to `PUBLIC_URL/telephony/twilio/whatsapp`.
-3. **Exotel:** set `TELEPHONY_PROVIDER=exotel` and the `EXOTEL_` values. Ask Exotel to enable the Voicebot applet, then point it at `wss://YOUR_HOST/telephony/exotel/stream/in-YOUR_EXOTEL_STREAM_SECRET`.
+Open http://localhost:8787. `npm run doctor` makes one small real request to each service you've set up and tells you what's working. No database setup is needed.
+
+### Optional services
+
+CallMate runs without these. When a live source is missing, the agent says so instead of guessing.
+
+| Service | Adds | Settings in `.env` |
+|---|---|---|
+| Google Places | Phone numbers, ratings and opening hours. **Recommended** | `GOOGLE_PLACES_API_KEY` |
+| Tavily | Property, government and web search | `TAVILY_API_KEY` |
+| Adzuna | Job listings | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
+| data.gov.in | Mandi prices | `DATA_GOV_IN_API_KEY` |
+| Twilio or Exotel | Phone calls, plus WhatsApp through Twilio | See below |
+
+Maps, weather and routes work without a key, through OpenStreetMap, Open-Meteo and OSRM.
+
+<details>
+<summary><b>Set up phone calls and WhatsApp</b></summary>
+
+1. Give your server a public https address. For a demo, install `cloudflared` and run `cloudflared tunnel --url http://localhost:8787`. Put the address in `PUBLIC_URL`.
+2. **With Twilio,** set `TELEPHONY_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_PHONE_NUMBER`. Then, in the Twilio console:
+   - On your number, set "A call comes in" to `PUBLIC_URL/telephony/twilio/voice` (POST).
+   - Allow calls to India under Voice geographic permissions.
+   - For WhatsApp, set `TWILIO_WHATSAPP_NUMBER` and point incoming messages to `PUBLIC_URL/telephony/twilio/whatsapp`.
+3. **With Exotel,** set `TELEPHONY_PROVIDER=exotel` and the `EXOTEL_` values. Ask Exotel to enable the Voicebot applet and point it at `wss://YOUR_HOST/telephony/exotel/stream/in-YOUR_EXOTEL_STREAM_SECRET`.
 4. Restart the server.
 
-A Twilio trial account can only call numbers you have verified with Twilio. Tunnel addresses change on restart, so update `PUBLIC_URL` and the webhooks each time.
+Good to know:
 
-| Capability | Twilio | Exotel |
+- Twilio can call India only from a [non-Indian number](https://www.twilio.com/en-us/guidelines/in/voice), and the person called must have agreed to be contacted.
+- A Twilio trial account can call only numbers you've verified with Twilio.
+- Tunnel addresses change on restart. Update `PUBLIC_URL` and the webhooks each time.
+
+| What it can do | Twilio | Exotel |
 |---|---|---|
-| Caller dials in and talks to the AI | Yes | Yes |
-| AI rings the user | Yes | Yes |
-| AI calls a business for the user, then reports back | Yes | Yes |
-| Bridge: ring the user, then connect the business | Yes | Not built |
+| You call in and talk to an agent | Yes | Yes |
+| An agent calls you | Yes | Yes |
+| AI calls a business for you and reports back | Yes | Yes |
+| Ring you, then connect you to a business | Yes | Not built |
 | Transfer a live call | Yes | Not built |
-| Three-way conference with the AI | Not built | Not built |
+| Three-way call with the AI | Not built | Not built |
 
-**Emergency numbers.** Twilio does not carry calls to 112 or 108, so CallMate never tries. It opens the user's own dialler, and never says help is on the way. Twilio's rules for India also require a non-Indian caller number and the recipient's consent.
+</details>
 
 ## How it works
 
-```
-Web chat ─┐
-Browser voice ─ VoiceSession ─┐
-Phone (Twilio, Exotel) ───────┼─ runTurn ─ emergency check ─ router ─ agent(s) ─ tools ─ saved conversation
-WhatsApp ─────────────────────┘
+Every channel goes through the same steps, which is why a conversation can move between them.
+
+```mermaid
+flowchart LR
+  A[Web chat] --> E
+  B[Browser voice] --> V[Voice session]
+  C[Phone call] --> V
+  V --> E
+  D[WhatsApp] --> E
+  E[Emergency check] --> R[Router]
+  R --> S[One or more agents]
+  S <--> T[Live data tools]
+  S --> G[Phone number guard]
+  G --> H[(Saved conversation)]
 ```
 
-| Part | Where |
+### Sarvam AI models used
+
+| Job | Model |
 |---|---|
-| Agents: instructions, tools, routing words | `server/agents/definitions.ts` |
-| Tools and their schemas | `server/tools/registry.ts` |
-| Router, turn engine, collaboration | `server/orchestrator/` |
-| Emergency detection, phone-number guard, consent | `server/orchestrator/safety.ts` |
-| Sarvam chat, speech, translation | `server/sarvam/` |
-| Listening, speaking, interruption | `server/voice/session.ts` |
-| Calls, PIN, summaries | `server/telephony/` |
-| Interface | `web/src/` |
+| Chat, choosing agents, call summaries | `sarvam-105b` |
+| Live voice replies | `sarvam-105b-conversations` |
+| Speech to text | `saaras:v4` |
+| Text to speech | `bulbul:v4-flash`, and `bulbul:v3` for Bengali and Kannada |
+| Translation | `mayura:v1` |
 
-**Add an agent** with one `registerAgent({...})` call. The router, API and interface pick it up.
+**Also used:** TypeScript, Fastify, React, Tailwind CSS and Postgres. An embedded database runs by default; set `DATABASE_URL` to use your own.
 
-**Sarvam models:** `sarvam-105b` (chat, routing, summaries), `sarvam-105b-conversations` (live voice), `saaras:v4` (speech to text), `bulbul:v4-flash` and `bulbul:v3` (speech), `mayura:v1` (translation). There was no public Indus developer API in Sarvam's docs in December 2026, so none is used.
+### Where things are
 
-## Rules the server enforces
+| Folder | Contents |
+|---|---|
+| `server/agents` | Each agent's instructions, tools and example questions |
+| `server/orchestrator` | Routing, the main conversation engine and safety rules |
+| `server/tools` | Places, property, jobs, weather, reminders, call requests |
+| `server/sarvam` | Chat, speech and translation |
+| `server/voice`, `server/telephony` | Live voice and phone calls |
+| `web/src` | The interface |
+| `tests` | Test scenarios and stand-in services |
 
-- The model can only prepare a call. A signed-in user approves it with a button, or a clear spoken yes. One approval dials once.
-- Calls go only to numbers from a place result or typed by the user. Any other number the model writes is removed from the answer.
-- The AI caller says it is an AI and shares only the details shown on the approval card.
-- A new phone number must key in an on-screen code before the AI speaks. Caller ID alone never unlocks history; a PIN does.
-- Audio is not recorded. Transcripts are deleted after `TRANSCRIPT_RETENTION_DAYS`.
+**Adding an agent** takes one `registerAgent({ ... })` call in `server/agents/definitions.ts`. It then shows up in the router and the interface.
 
-## Tests
+## Safety and privacy
 
-`npm test` runs every scenario in the brief against local stand-ins for Sarvam, Twilio, Exotel and OpenStreetMap that follow their documented protocols. No keys or charges. `npm run doctor` checks the real services.
+- The AI can only *prepare* a call. It's placed after you press the button or clearly say yes, and one approval dials once.
+- The AI caller says it's an AI and is told to share only the details you approved.
+- Caller ID alone never opens your history. You need your PIN.
+- Call audio isn't recorded. Chats and transcripts are deleted after 30 days without activity, and you can delete everything from Settings.
+- API keys stay on the server.
+- Health, legal and money answers are general information, not professional advice.
 
-## Demo path
+## Development
 
-1. "Mujhe Noida Sector 62 ke paas hospital batao": Hinglish in, real hospitals out.
-2. Tap **Talk** and carry on by voice. Interrupt it mid-sentence.
-3. "I need a house near Sector 62 and a school for my child": two agents work on one request.
-4. On a result, tap **Call for me**, check what will be shared, approve, and read the summary afterwards.
-5. Set a phone PIN, dial the number, key in the PIN, and continue the same conversation.
-6. "I need an ambulance, someone is unconscious": dial buttons appear before the AI replies.
+```sh
+npm run dev         # server, restarts when you edit
+npm run dev:web     # interface with live reload, on port 5173
+npm test            # all tests; no keys needed and nothing is charged
+npm run typecheck
+```
 
-## Known limits
+A `Dockerfile` is included for deployment. Mount a volume at `/app/data`, or set `DATABASE_URL`, so conversations survive a restart.
 
-- Property results are pages on listing sites found by search. India has no open listings API, so price and availability need confirming.
-- OpenStreetMap lists few phone numbers in India. Use Google Places for a demo.
-- Travel times ignore live traffic. There is no live train, flight or hotel availability.
-- Reminders show while the web app is open, or through the calendar file. They do not ring a phone.
-- Document help works on pasted text; file upload is not built.
-- The interface labels are in English. Answers, voice and calls are multilingual.
-- Run one server process. Live updates and caches are held in memory; add Redis before scaling out.
-- The public OpenStreetMap, Nominatim and OSRM servers are for light use only.
+## Project status
+
+This is a hackathon prototype. The tests cover chat, voice, phone, WhatsApp and call approval using stand-ins that follow the documented Sarvam, Twilio and Exotel protocols. **Full conversations and calls on the live Sarvam, Twilio and Exotel services haven't been tested yet.**
+
+Current limits:
+
+- Property results are pages from listing sites, so confirm the price and availability.
+- OpenStreetMap has few phone numbers for India. Google Places fills most of that gap.
+- There's no live traffic, or train, flight and hotel availability.
+- Reminders appear while the web app is open, or through a calendar file.
+- Documents have to be pasted as text; file upload isn't built.
+- Menus and buttons are in English. Answers and calls are multilingual.
+- It runs as a single server process.
+
+## Data credits
+
+Places and maps © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Weather by [Open-Meteo](https://open-meteo.com). Routes by [OSRM](https://project-osrm.org).
