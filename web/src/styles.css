@@ -1,0 +1,64 @@
+/* Hallmark · v2.0.0 · shape: app screen · theme: custom (STD/PCO booth) · genre: playful · signature: the call booth panel · deal: declined, none suited an emergency tool */
+/* critique: accent reserved for talking and calling; red reserved for emergencies; one type family across ten scripts */
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-latin';
+@import '@fontsource-variable/anek-devanagari';
+@import '@fontsource-variable/anek-bangla';
+@import '@fontsource-variable/anek-tamil';
+@import '@fontsource-variable/anek-telugu';
+@import '@fontsource-variable/anek-kannada';
+@import '@fontsource-variable/anek-malayalam';
+@import '@fontsource-variable/anek-gujarati';
+@import '@fontsource-variable/anek-gurmukhi';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --paper: #f7f8f7; --raised: #ffffff; --sunk: #ebeeed; --line: #d5dbd9; --line-strong: #868f8d;
+  --ink: #14181c; --muted: #525c60;
+  --booth: #fcc800; --booth-deep: #edb900; --on-booth: #14181c; --link: #0b5a75;
+  --alert: #b3201b; --alert-soft: #fdeceb; --on-alert: #ffffff; --good: #1d6b3f;
+  --shadow: 0 1px 2px rgb(20 24 28 / 0.06), 0 8px 24px rgb(20 24 28 / 0.08);
+  --face: 'Anek Latin Variable', 'Anek Devanagari Variable', 'Anek Bangla Variable', 'Anek Tamil Variable', 'Anek Telugu Variable', 'Anek Kannada Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable', 'Anek Gurmukhi Variable', system-ui, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #14181c; --raised: #1d2327; --sunk: #0f1215; --line: #323a3f; --line-strong: #76828a;
+  --ink: #eef1f0; --muted: #a9b4b8; --booth: #fcc800; --booth-deep: #ffd84a; --on-booth: #14181c; --link: #85cbe4;
+  --alert: #ff8a80; --alert-soft: #3a1b1a; --on-alert: #14181c; --good: #7fd6a2;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+}
+@theme inline {
+  --color-paper: var(--paper); --color-raised: var(--raised); --color-sunk: var(--sunk); --color-line: var(--line); --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-booth: var(--booth); --color-booth-deep: var(--booth-deep); --color-on-booth: var(--on-booth); --color-link: var(--link);
+  --color-alert: var(--alert); --color-alert-soft: var(--alert-soft); --color-on-alert: var(--on-alert); --color-good: var(--good);
+  --font-sans: var(--face); --font-mono: var(--mono); --shadow-pop: var(--shadow);
+}
+@layer base {
+  html, body { overflow-x: clip; height: 100%; }
+  body { background: var(--paper); color: var(--ink); font-family: var(--face); font-size: 1rem; line-height: 1.55; -webkit-text-size-adjust: 100%; }
+  #root { height: 100%; }
+  h1, h2, h3 { line-height: 1.2; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+  button, summary, a, label[for] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  ::placeholder { color: var(--muted); opacity: 1; }
+}
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold whitespace-nowrap transition-colors duration-150 active:translate-y-px disabled:opacity-50;
+}
+@layer components {
+  .btn-booth { @apply btn bg-booth text-on-booth hover:bg-booth-deep; }
+  .btn-line { @apply btn border border-line-strong bg-raised text-ink hover:bg-sunk; }
+  .btn-alert { @apply btn bg-alert text-on-alert hover:opacity-90; }
+  .btn-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink transition-colors duration-150 hover:bg-sunk disabled:opacity-40; }
+  .field { @apply min-h-11 w-full rounded-lg border border-line-strong bg-raised px-3 text-ink; }
+  .panel { @apply rounded-xl border border-line bg-raised; }
+}
+@keyframes breathe { 50% { opacity: 0.45; } }
+.breathe { animation: breathe 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

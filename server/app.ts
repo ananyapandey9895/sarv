@@ -1,0 +1,90 @@
+import cookie from '@fastify/cookie'
+import formbody from '@fastify/formbody'
+import multipart from '@fastify/multipart'
+import rateLimit from '@fastify/rate-limit'
+import fastifyStatic from '@fastify/static'
+import Fastify from 'fastify'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { WebSocketServer, type WebSocket } from 'ws'
+import './agents/definitions.ts'
+import { COOKIE, sha, userFromToken } from './auth.ts'
+import { subscribe } from './bus.ts'
+import { config } from './config.ts'
+import { initDb, q, sweep } from './db.ts'
+import { errText, log } from './log.ts'
+import { getConversation, replyLanguage } from './orchestrator/engine.ts'
+import { apiRoutes } from './routes/api.ts'
+import { exotelStream, telephonyRoutes, twilioStream } from './routes/telephony.ts'
+import { conversationTurn } from './telephony/service.ts'
+import { notify } from './bus.ts'
+import { VoiceSession } from './voice/session.ts'
+
+export async function buildApp(dbDir?: string) {
+  await initDb(dbDir)
+  const app = Fastify({ logger: false, bodyLimit: 1_000_000, trustProxy: 'loopback' })
+  await app.register(cookie)
+  await app.register(formbody)
+  await app.register(multipart, { limits: { fileSize: 5_000_000, files: 1 } })
+  await app.register(rateLimit, { max: 300, timeWindow: '1 minute', allowList: r => !r.url.startsWith('/api/'),
+    // Per session, so people sharing one Wi-Fi address don't share a limit. Sign-in stays per address to slow password guessing.
+    keyGenerator: r => { const c = r.cookies[COOKIE]; return c && !/^\/api\/(login|register|session)/.test(r.url) ? sha(c) : r.ip } })
+  const sameOrigin = (origin?: string, host?: string) => { if (!origin) return true; try { return new URL(origin).host === host || origin === config.publicUrl || (!config.publicUrl && /^http:\/\/localhost:5173$/.test(origin)) } catch { return false } }
+  app.addHook('onRequest', async (r, rep) => {
+    rep.header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin').header('x-frame-options', 'DENY').header('permissions-policy', 'microphone=(self), geolocation=(self), camera=()')
+    if (r.method !== 'GET' && r.url.startsWith('/api/') && !sameOrigin(r.headers.origin, r.headers.host)) return rep.code(403).send({ error: 'Request blocked.' })
+  })
+  apiRoutes(app)
+  telephonyRoutes(app)
+  app.get('/healthz', async () => ({ ok: true }))
+  const dist = resolve('web/dist')
+  if (existsSync(dist)) {
+    await app.register(fastifyStatic, { root: dist })
+    app.setNotFoundHandler((r, rep) => r.method === 'GET' && !r.url.startsWith('/api/') ? rep.sendFile('index.html') : rep.code(404).send({ error: 'Not found.' }))
+  }
+
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 })
+  app.server.on('upgrade', async (req, socket, head) => {
+    try {
+      const url = new URL(req.url!, 'http://x'), path = url.pathname
+      const open = (f: (ws: WebSocket) => void) => wss.handleUpgrade(req, socket, head, ws => { ws.on('error', e => log('warn', 'ws', { e: errText(e) })); f(ws) })
+      if (path === '/telephony/twilio/stream') return open(twilioStream)
+      if (path.startsWith('/telephony/exotel/stream/')) return open(ws => exotelStream(ws, path.split('/').pop()!))
+      const cookies = app.parseCookie(req.headers.cookie ?? '')
+      const user = sameOrigin(req.headers.origin, req.headers.host) ? await userFromToken(cookies[COOKIE]) : undefined
+      if (user && path === '/ws/events') return open(ws => { const off = subscribe(user.id, e => ws.readyState === ws.OPEN && ws.send(JSON.stringify(e))); const t = setInterval(() => ws.ping(), 30_000); ws.on('close', () => { off(); clearInterval(t) }) })
+      if (user && path === '/ws/voice') {
+        const conv = await getConversation(url.searchParams.get('conversation') ?? '', user.id)
+        if (conv) return open(ws => browserVoice(ws, user, conv))
+      }
+      socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n')
+    } catch (e) { log('warn', 'upgrade', { e: errText(e) }); socket.destroy() }
+  })
+  const jobs = [setInterval(() => void sweep().catch(e => log('error', 'sweep', { e: errText(e) })), 36e5), setInterval(() => void due().catch(() => {}), 15_000)]
+  app.addHook('onClose', async () => { jobs.forEach(clearInterval); wss.clients.forEach(c => c.terminate()) })
+  return app
+}
+async function due() {
+  for (const r of await q(`select * from reminders where not done and due<=now() and due>now()-interval '1 day'`)) notify(r.user_id, { type: 'reminder', reminder: { id: r.id, text: r.text, due: r.due } })
+}
+
+/** Browser voice: 16 kHz PCM up, 24 kHz PCM down, JSON events alongside. */
+function browserVoice(ws: WebSocket, user: any, conv: any) {
+  const event = (e: object) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(e)) }
+  if (!config.sarvam.key) { event({ type: 'error', message: 'Voice needs a Sarvam API key on the server.' }); return ws.close() }
+  let last = Date.now()
+  const s = new VoiceSession({
+    transport: { audio: b => { if (ws.readyState === ws.OPEN) ws.send(Buffer.from(b, 'base64')) }, clear: () => event({ type: 'clear' }), mark: id => event({ type: 'mark', id }), close: () => { clearInterval(idle); ws.close() }, event },
+    stt: { encoding: 'linear16', rate: 16000 }, tts: { codec: 'linear16', rate: 24000 }, language: conv.language, replyLanguage: (t, l) => replyLanguage(conv, t, l),
+    onUtterance: async (text, stt, turn) => { last = Date.now(); await conversationTurn({ user, conv, text, stt, channel: 'voice', turn, onEvent: e => event({ type: 'turn', event: e }) }) },
+  })
+  const idle = setInterval(() => { if (Date.now() - last > 5 * 60_000) { event({ type: 'error', message: 'Voice ended after 5 minutes without speech.' }); s.close() } }, 15_000)
+  ws.on('message', (d, bin) => {
+    if (bin) return s.audio((d as Buffer).toString('base64'))
+    const m = JSON.parse(d.toString())
+    if (m.type === 'played') s.played(String(m.id)); else if (m.type === 'interrupt') s.interrupt(); else if (m.type === 'stop') s.close()
+  })
+  ws.on('close', () => s.close())
+  s.start()
+  event({ type: 'state', state: 'listening' })
+}
