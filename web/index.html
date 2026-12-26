@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Ringo</title>
     <meta name="description" content="Specialist AI agents you can chat with or call, in your own language." />
-    <meta name="theme-color" content="#f7f8f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#14181c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffd22e" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-    <script>const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t</script>
+    <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'</script>
   </head>
   <body>
     <div id="root"></div>

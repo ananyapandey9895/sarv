@@ -1,9 +1,16 @@
 import { Briefcase, Building2, Car, GraduationCap, HeartPulse, Landmark, Map as MapIcon, Scale, Sparkles, Sprout, Wallet, X, type LucideIcon } from 'lucide-react'
-import { createContext, Fragment, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import type { Agent, Call, Loc, Status, User } from './api'
 
 const ICONS: Record<string, LucideIcon> = { 'heart-pulse': HeartPulse, 'building-2': Building2, 'graduation-cap': GraduationCap, scale: Scale, wallet: Wallet, briefcase: Briefcase, map: MapIcon, landmark: Landmark, sprout: Sprout, car: Car, sparkles: Sparkles }
 export const AgentIcon = ({ agent, className = 'size-5' }: { agent?: Agent; className?: string }) => { const I = ICONS[agent?.icon ?? ''] ?? Sparkles; return <I className={className} aria-hidden /> }
+
+const HUE: Record<string, number> = { health: 15, realestate: 185, tutor: 255, legal: 305, finance: 150, career: 50, travel: 225, government: 280, agriculture: 130, auto: 340, daily: 90 }
+/** New agents get a colour from their id, so nobody has to pick one. */
+export const hue = (id = '') => ({ '--hue': HUE[id] ?? [...id].reduce((n, c) => n + c.charCodeAt(0) * 47, 0) % 360 }) as CSSProperties
+export const AgentTile = ({ agent, big }: { agent?: Agent; big?: boolean }) => <span className={`tile ${big ? 'size-14 rounded-2xl' : 'size-9 rounded-xl'}`} style={hue(agent?.id)}><AgentIcon agent={agent} className={big ? 'size-8' : 'size-5'} /></span>
+/** Ringo: two eyes and a telephone receiver for a smile. */
+export const Ringo = ({ className = '' }: { className?: string }) => <svg viewBox="0 0 32 32" className={className} aria-hidden><circle cx="16" cy="16" r="16" className="fill-white" /><g className="fill-on-booth"><circle cx="11" cy="11.5" r="2" /><circle cx="21" cy="11.5" r="2" /><circle cx="8.8" cy="18.8" r="2.9" /><circle cx="23.2" cy="18.8" r="2.9" /></g><path d="M8.8 19.500Q16 28.500 23.200 19.500" className="fill-none stroke-on-booth" strokeWidth="3.2" strokeLinecap="round" /></svg>
 
 export interface App {
   status: Status; user: User; setUser: (u: User) => void; language: string; setLanguage: (l: string) => void

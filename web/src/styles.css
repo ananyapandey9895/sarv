@@ -15,20 +15,23 @@
 
 :root {
   color-scheme: light;
-  --paper: #f7f8f7; --raised: #ffffff; --sunk: #ebeeed; --line: #d5dbd9; --line-strong: #868f8d;
-  --ink: #14181c; --muted: #525c60;
-  --booth: #fcc800; --booth-deep: #edb900; --on-booth: #14181c; --link: #0b5a75;
-  --alert: #b3201b; --alert-soft: #fdeceb; --on-alert: #ffffff; --good: #1d6b3f;
-  --shadow: 0 1px 2px rgb(20 24 28 / 0.06), 0 8px 24px rgb(20 24 28 / 0.08);
+  --paper: #ffffff; --raised: #ffffff; --sunk: #fff6d6; --line: #efe6c8; --line-strong: #8d83a8;
+  --ink: #2a1f4d; --muted: #5f567c;
+  --booth: #ffd22e; --booth-deep: #ffc400; --on-booth: #2a1f4d; --link: #5a32c8;
+  --alert: #d42a3c; --alert-soft: #ffeef0; --on-alert: #ffffff; --good: #1d6b3f;
+  --shadow: 0 10px 28px rgb(42 31 77 / 0.14);
+  --tint-l: 0.95; --tint-c: 0.045; --tile-l: 0.55; --tile-c: 0.17;
+  --on-tile: #ffffff;
   --face: 'Anek Latin Variable', 'Anek Devanagari Variable', 'Anek Bangla Variable', 'Anek Tamil Variable', 'Anek Telugu Variable', 'Anek Kannada Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable', 'Anek Gurmukhi Variable', system-ui, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #14181c; --raised: #1d2327; --sunk: #0f1215; --line: #323a3f; --line-strong: #76828a;
-  --ink: #eef1f0; --muted: #a9b4b8; --booth: #fcc800; --booth-deep: #ffd84a; --on-booth: #14181c; --link: #85cbe4;
-  --alert: #ff8a80; --alert-soft: #3a1b1a; --on-alert: #14181c; --good: #7fd6a2;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  --paper: #241a45; --raised: #32265c; --sunk: #2d2153; --line: #493b7a; --line-strong: #9a8cc9;
+  --ink: #fbf8ff; --muted: #cbc1e8; --booth: #ffd22e; --booth-deep: #ffde62; --on-booth: #2a1f4d; --link: #c9b3ff;
+  --alert: #ff8f9b; --alert-soft: #4d2350; --on-alert: #2a1f4d; --good: #7fd6a2;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.3);
+  --tint-l: 0.37; --tint-c: 0.08; --tile-l: 0.6; --tile-c: 0.17;
 }
 @theme inline {
   --color-paper: var(--paper); --color-raised: var(--raised); --color-sunk: var(--sunk); --color-line: var(--line); --color-line-strong: var(--line-strong);
@@ -54,9 +57,14 @@
   .btn-line { @apply btn border border-line-strong bg-raised text-ink hover:bg-sunk; }
   .btn-alert { @apply btn bg-alert text-on-alert hover:opacity-90; }
   .btn-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink transition-colors duration-150 hover:bg-sunk disabled:opacity-40; }
+  /* Each agent sets --hue, and its card, tile and header take their colour from it. */
+  .tint { background: oklch(var(--tint-l) var(--tint-c) var(--hue)); }
+  .tile { @apply inline-grid shrink-0 place-items-center; color: var(--on-tile); background: oklch(var(--tile-l) var(--tile-c) var(--hue)); }
   .field { @apply min-h-11 w-full rounded-lg border border-line-strong bg-raised px-3 text-ink; }
   .panel { @apply rounded-xl border border-line bg-raised; }
 }
+@keyframes ring { 0%, 70%, 100% { transform: rotate(0); } 75%, 85%, 95% { transform: rotate(-9deg); } 80%, 90% { transform: rotate(9deg); } }
+.ring-hello { animation: ring 3.5s ease-in-out 3; }
 @keyframes breathe { 50% { opacity: 0.45; } }
 .breathe { animation: breathe 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {

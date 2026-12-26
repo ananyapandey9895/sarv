@@ -4,7 +4,7 @@ import { api, prettyPhone, stream, type Call, type Conversation, type Message } 
 import { Cards } from './Cards'
 import { Composer } from './Composer'
 import { LanguagePicker, LocationPicker } from './Pickers'
-import { AgentIcon, CALL_STATUS, Dialog, Rich, useApp } from './ui'
+import { AgentTile, CALL_STATUS, Dialog, hue, Rich, useApp } from './ui'
 import { BrowserVoice, type VoiceState } from './voice'
 
 const TOOL: Record<string, string> = { find_places: 'Looking for places nearby', search_properties: 'Checking property sites', search_jobs: 'Looking for openings', web_search: 'Searching the web', official_search: 'Checking government sites', get_weather: 'Checking the forecast', get_route: 'Working out the route', mandi_prices: 'Getting mandi prices', calculate_emi: 'Doing the maths', plan_budget: 'Adding up your budget', make_quiz: 'Writing your quiz', request_call: 'Preparing the call', create_reminder: 'Saving your reminder', helplines: 'Finding the right number', set_location: 'Finding that place', handoff_to_agent: 'Bringing in a specialist' }
@@ -66,8 +66,8 @@ export function Chat({ id }: { id: string }) {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
-        <AgentIcon agent={agent} className="size-6" /><h1 className="mr-auto text-lg font-bold">{agent?.name ?? 'Ringo'}</h1>
+      <header className={`flex flex-wrap items-center gap-2 px-4 py-2 ${agent ? 'tint' : 'bg-sunk'}`} style={hue(agent?.id)}>
+        <AgentTile agent={agent} /><h1 className="mr-auto text-lg font-bold">{agent?.name ?? 'Ringo'}</h1>
         <LanguagePicker value={conv.language} onChange={language => { app.setLanguage(language); void patch({ language }) }} />
         <LocationPicker value={conv.location} conversation={id} onChange={l => { app.setLocation(l); setConv({ ...conv, location: l }) }} />
         <button className="btn-booth px-3" onClick={() => setCallMe(true)}><Phone className="size-4" aria-hidden />Call me</button>
@@ -75,7 +75,7 @@ export function Chat({ id }: { id: string }) {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-3xl content-start gap-6 px-4 py-6">
           {!conv.messages.length && !live && <section className="grid gap-4">
-            <p className="max-w-prose text-lg">{agent?.description ?? 'Tell me what you need. I will bring in the right specialist.'}</p>
+            <AgentTile agent={agent} big /><p className="max-w-prose text-xl font-medium">{agent?.description ?? 'Tell me what you need. I will bring in the right specialist.'}</p>
             <div className="grid justify-items-start gap-2">{(agent?.prompts ?? ['Find a hospital near me', '2BHK in Noida under ₹20,000', 'Mujhe resume banana hai']).map(p => <button key={p} className="min-h-11 rounded-lg border border-line-strong bg-raised px-4 py-2 text-left hover:bg-sunk" onClick={() => send(p)}>{p}</button>)}</div>
           </section>}
           {conv.messages.map((m, i) => <div key={m.id} ref={m.id === asked ? latest : undefined} className="grid scroll-mt-4"><Bubble m={m} prev={conv.messages[i - 1]} actions={actions} ask={live ? undefined : send} language={conv.language} /></div>)}
@@ -118,13 +118,13 @@ function Booth({ state, level, heard, muted, onMute, onInterrupt, onEnd }: { sta
 }
 /** Numbers to dial always come before the words. */
 const dial = (c: { type: string }) => c.type === 'helpline'
-function Who({ id, also = [] }: { id: string; also?: string[] }) { const { agent } = useApp(); return <p className="flex items-center gap-2 font-semibold"><AgentIcon agent={agent(id)} className="size-4" />{agent(id)?.name}{also.length > 0 && <span className="font-normal text-muted">with {also.map(a => agent(a)?.short).join(' and ')}</span>}</p> }
+function Who({ id, also = [] }: { id: string; also?: string[] }) { const { agent } = useApp(); return <p className="flex items-center gap-2 font-semibold"><AgentTile agent={agent(id)} />{agent(id)?.name}{also.length > 0 && <span className="font-normal text-muted">with {also.map(a => agent(a)?.short).join(' and ')}</span>}</p> }
 
 function Bubble({ m, prev, actions, ask, language }: { m: Message; prev?: Message; actions: Record<string, string>; ask?: (t: string) => void; language: string }) {
   const { toast, status } = useApp()
   const [fb, setFb] = useState(m.feedback ?? 0), [tr, setTr] = useState<string | null>(null), [busy, setBusy] = useState(false), audio = useRef<HTMLAudioElement | null>(null), [on, setOn] = useState(false)
   useEffect(() => () => audio.current?.pause(), [])
-  if (m.role === 'user') return <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-sunk px-4 py-2.5 break-words whitespace-pre-wrap">{m.content}{m.channel !== 'web' && <span className="block text-sm text-muted">{{ voice: 'Spoken', phone: 'On the phone', whatsapp: 'On WhatsApp' }[m.channel]}</span>}</div>
+  if (m.role === 'user') return <div className="ml-auto max-w-[85%] rounded-2xl rounded-br-sm bg-booth px-4 text-on-booth py-2.5 break-words whitespace-pre-wrap">{m.content}{m.channel !== 'web' && <span className="block text-sm">{{ voice: 'Spoken', phone: 'On the phone', whatsapp: 'On WhatsApp' }[m.channel]}</span>}</div>
   const guess = () => { const t = m.content; for (const [r, l] of [[/[\u0900-\u097F]/, language === 'mr' ? 'mr' : 'hi'], [/[\u0B80-\u0BFF]/, 'ta'], [/[\u0C00-\u0C7F]/, 'te'], [/[\u0980-\u09FF]/, 'bn'], [/[\u0C80-\u0CFF]/, 'kn'], [/[\u0D00-\u0D7F]/, 'ml'], [/[\u0A80-\u0AFF]/, 'gu'], [/[\u0A00-\u0A7F]/, 'pa']] as const) if (r.test(t)) return l; return language === 'hinglish' ? 'hinglish' : 'en' }
   const listen = async () => {
     if (on) { audio.current?.pause(); return setOn(false) }

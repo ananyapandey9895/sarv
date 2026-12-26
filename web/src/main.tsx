@@ -5,14 +5,14 @@ import { api, type Call, type Conversation, type Loc, type Status, type User } f
 import { Chat } from './Chat'
 import { Calls, Home, Insights, Settings } from './Pages'
 import './styles.css'
-import { AgentIcon, Ctx, type App as Ap } from './ui'
+import { AgentTile, Ctx, type App as Ap } from './ui'
 
 const stored = <T,>(k: string): T | null => { try { return JSON.parse(sessionStorage.getItem(k) ?? 'null') } catch { return null } }
 function App() {
   const [status, setStatus] = useState<Status | null>(null), [user, setUser] = useState<User | null>(null), [err, setErr] = useState('')
   const [path, setPath] = useState(location.pathname), [list, setList] = useState<Conversation[]>([]), [calls, setCalls] = useState<Record<string, Call>>({}), [menu, setMenu] = useState(false)
   const [language, setLang] = useState(localStorage.getItem('language') ?? 'auto'), [loc, setLoc] = useState<Loc | null>(stored('location')), [toasts, setToasts] = useState<{ id: number; text: string; tone: string }[]>([])
-  const [dark, setDark] = useState(document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
+  const [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark')
   const subs = useRef(new Set<(e: any) => void>()), rung = useRef(new Set<string>())
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light' }, [dark])
   const go = useCallback((p: string) => { history.pushState(null, '', p); setPath(p); setMenu(false) }, [])
@@ -52,10 +52,10 @@ function App() {
         {menu && <button className="fixed inset-0 z-10 bg-sunk/80 lg:hidden" aria-label="Close menu" onClick={() => setMenu(false)} />}
         <nav aria-label="Main" className={`${menu ? 'fixed inset-y-0 left-0 z-20 flex w-72 shadow-pop' : 'hidden'} flex-col gap-3 bg-sunk p-3 lg:static lg:flex lg:w-auto lg:shadow-none`}>
           <div className="flex items-center justify-between"><Brand go={go} /><button className="btn-icon lg:hidden" aria-label="Close menu" onClick={() => setMenu(false)}><X className="size-5" /></button></div>
-          <button className="btn-line" onClick={() => go('/')}><Plus className="size-4" aria-hidden />New conversation</button>
+          <button className="btn-booth" onClick={() => go('/')}><Plus className="size-4" aria-hidden />New conversation</button>
           <div className="min-h-0 flex-1 overflow-y-auto"><h2 className="px-3 py-2 font-semibold text-muted">History</h2>
             {!list.length && <p className="px-3 text-muted">Your chats and calls will be listed here.</p>}
-            <ul>{list.map(c => <li key={c.id} className={`group flex items-center rounded-lg hover:bg-line ${cid === c.id ? 'bg-line' : ''}`}><a href={'/c/' + c.id} aria-current={cid === c.id ? 'page' : undefined} onClick={e => { e.preventDefault(); go('/c/' + c.id) }} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3"><AgentIcon agent={agent(c.agent_id)} className="size-4 shrink-0" /><span className="truncate">{c.title}</span></a><button className="btn-icon text-muted lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100" aria-label={`Delete ${c.title}`} onClick={() => remove(c.id)}><Trash2 className="size-4" /></button></li>)}</ul></div>
+            <ul>{list.map(c => <li key={c.id} className={`group flex items-center rounded-lg hover:bg-line ${cid === c.id ? 'bg-line' : ''}`}><a href={'/c/' + c.id} aria-current={cid === c.id ? 'page' : undefined} onClick={e => { e.preventDefault(); go('/c/' + c.id) }} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3"><AgentTile agent={agent(c.agent_id)} /><span className="truncate">{c.title}</span></a><button className="btn-icon text-muted lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100" aria-label={`Delete ${c.title}`} onClick={() => remove(c.id)}><Trash2 className="size-4" /></button></li>)}</ul></div>
           <div className="grid border-t border-line pt-2">{link('/calls', 'Calls', Phone)}{link('/insights', 'Insights', ChartNoAxesColumn)}{link('/settings', user.isGuest ? 'Sign in and settings' : user.name, Gear)}
             <button className="flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium hover:bg-line" onClick={() => { localStorage.setItem('theme', dark ? 'light' : 'dark'); setDark(!dark) }}>{dark ? <Sun className="size-5" aria-hidden /> : <Moon className="size-5" aria-hidden />}{dark ? 'Light theme' : 'Dark theme'}</button></div>
         </nav>
@@ -65,5 +65,5 @@ function App() {
     </Ctx>
   )
 }
-const Brand = ({ go }: { go: (p: string) => void }) => <a href="/" onClick={e => { e.preventDefault(); go('/') }} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xl font-extrabold"><img src="/icon.svg" alt="" className="size-7" />Ringo</a>
+const Brand = ({ go }: { go: (p: string) => void }) => <a href="/" onClick={e => { e.preventDefault(); go('/') }} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-xl font-extrabold"><img src="/icon.svg" alt="" className="size-9" />Ringo</a>
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
