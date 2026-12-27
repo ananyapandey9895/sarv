@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1b1b">
+<title>Yapper</title>
+<meta name="description" content="Say who you need in one sentence. Get an AI agent with a name, a voice and a memory of you.">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="fonts/roboto-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#top"><img src="icon.png" alt="" width="32" height="32">Yapper</a>
+  <nav aria-label="Primary">
+    <a href="#features">Features</a>
+    <a href="#moods">Moods</a>
+    <a href="https://github.com/ananyapandey9895/sarv">GitHub</a>
+    <a class="button small primary" href="http://localhost:8788">Make one</a>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="scene" aria-hidden="true"><canvas class="moon"></canvas><canvas class="cloud-a"></canvas><canvas class="cloud-b"></canvas></div>
+  <h1><span>Make your crew.</span> <span>Get things done.</span></h1>
+  <div class="lede">
+    <p class="lede-main"><em>Yapper</em> is a little crew of AI agents you make in one sentence. Give each one a job. When it needs to talk to a real person, it can call and handle the conversation for you.</p>
+    <ul class="beats">
+      <li class="beat">
+        <canvas data-yapper="pehelwan" data-mood="yap" role="img" aria-label="Pehelwan, a yapper lifting a barbell"></canvas>
+        <p>Need a place to live? Make a PG-hunting yapper. It finds promising listings, calls to ask about rent and availability, then brings you the answers.</p>
+      </li>
+      <li class="beat">
+        <canvas data-yapper="dadi" data-mood="listen" role="img" aria-label="Dadi, a yapper with a bun and glasses"></canvas>
+        <p class="speech">Your agents can work together, each with their own voice and specialty. You stay in the loop before a call is placed.</p>
+      </li>
+    </ul>
+  </div>
+  <p class="cta"><a class="button primary" href="#make">Make a yapper</a><a class="button" href="http://localhost:8788">Try the demo</a></p>
+</section>
+
+<section class="how split" aria-labelledby="how-h">
+  <div class="split-head"><h2 id="how-h">From one sentence to done</h2></div>
+  <ol class="steps">
+    <li><h3>Give it a job</h3><p>Say “Find me a PG near Indiranagar under ₹15,000 and call to check what’s available.” That’s your starting point.</p></li>
+    <li><h3>Build your crew</h3><p>Create a specialist for each thing you need. Pick its name, voice, personality and skills, then bring agents together when a job needs more than one.</p></li>
+    <li><h3>It does the legwork</h3><p>Your agent searches for real leads, checks the details and prepares a call with the questions you care about.</p></li>
+    <li><h3>You approve. It calls.</h3><p>See who it will call and what it will share. Approve once, and your yapper makes the call, talks, then tells you what happened.</p></li>
+  </ol>
+</section>
+
+<section id="features" class="features split" aria-labelledby="features-h">
+  <div class="split-head">
+    <h2 id="features-h">What it does</h2>
+    <p class="sub">Not another chatbot. A team that can pick up the phone.</p>
+    <div class="nudge-demo">
+      <div class="speech plain" id="yap-line" role="status">Gym at 7. I’ve heard every excuse. Try me.</div>
+      <button type="button" id="yap-next" class="button">Another yap</button>
+    </div>
+  </div>
+  <div>
+    <h3 class="group">Ready now</h3>
+    <ul class="rows">
+      <li><h3>Remembers you</h3><p>Your goals, your allergies, what you like to be called. Each agent keeps its own memory, so they don’t gossip.</p></li>
+      <li><h3>Checks in</h3><p>Every morning, every Sunday or the night before an exam. You choose when, and what it’s about.</p></li>
+      <li><h3>Runs errands</h3><p>It finds places, sets reminders, searches the web, checks the weather, runs quizzes and works out an EMI. You pick its skills.</p></li>
+      <li><h3>Phones people</h3><p>Your PG hunter can call a listing, ask about availability, rent, deposit and visiting times, then report back. You approve the caller and shared details before it dials.</p></li>
+      <li><h3>Yaps together</h3><p>Type @ and a name to bring another agent into the chat, or @everyone to hear three of them answer the same question.</p></li>
+      <li><h3>Speaks your way</h3><p>English, Hindi, Hinglish, Tamil, Telugu, Bengali, Marathi, Kannada, Malayalam, Gujarati and Punjabi.</p></li>
+      <li><h3>Yours to share</h3><p>Make a focused agent for each task, then call on the right one whenever you need it. Each keeps its own conversation and memory.</p></li>
+    </ul>
+    <h3 class="group">Coming up</h3>
+    <ul class="rows">
+      <li><h3>Creatures in the app <span class="badge">Planned</span></h3><p>The little ones on this page, moving in with the agents you make. Moods included.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section id="moods" class="moods" aria-labelledby="moods-h">
+  <div class="moods-head"><h2 id="moods-h">Small yapper. Real job.</h2><p class="sub">A tiny face for a capable agent. Make a different one for every job.</p></div>
+  <ul class="mood-grid">
+    <li><canvas data-yapper="chalo" data-mood="yap" role="img" aria-label="A yapper talking"></canvas><h3>Yapping</h3><p>Its natural state. Poke it and it has something to say.</p></li>
+    <li><canvas data-yapper="dadi" data-mood="listen" role="img" aria-label="A yapper listening"></canvas><h3>Listening</h3><p>Your turn. Hover over it and it goes quiet for you.</p></li>
+    <li><canvas data-yapper="pehelwan" data-mood="hyped" role="img" aria-label="A yapper jumping"></canvas><h3>Hyped</h3><p>Pick it up and drag it around. It thinks it’s flying.</p></li>
+    <li><canvas data-yapper="chalo" data-mood="sulk" role="img" aria-label="A yapper sulking"></canvas><h3>Sulking</h3><p>You poked it five times in a row. It has feelings.</p></li>
+    <li><canvas data-yapper="thehrav" data-mood="sleep" role="img" aria-label="A yapper asleep"></canvas><h3>Sleepy</h3><p>You went quiet, so it did too. Poke it to wake it.</p></li>
+  </ul>
+</section>
+
+<section class="privacy split" aria-labelledby="privacy-h">
+  <div class="split-head"><h2 id="privacy-h">What it knows</h2></div>
+  <ul class="checks">
+    <li>What it remembers is private to you and that one agent.</li>
+    <li>Share an agent and your chats, its memory of you and your nickname stay behind. Its instructions can be copied.</li>
+    <li>It never phones a business without asking you first.</li>
+    <li>It doesn’t make up phone numbers. If a number has no real source, it’s left out.</li>
+    <li>It never pretends to be human, whatever its instructions say.</li>
+  </ul>
+</section>
+
+<section id="make" class="install split" aria-labelledby="make-h">
+  <div class="split-head"><h2 id="make-h">Put your crew to work</h2><p class="sub">Start with one agent. Add more jobs whenever you need them.</p></div>
+  <div>
+    <ol class="steps compact">
+      <li><p>Meet the crew and try making an agent from one sentence.</p></li>
+      <li><p>Give it a real task, like finding a PG and checking listings by phone.</p></li>
+      <li><p>Choose its voice and skills. Review each call before your yapper dials.</p></li>
+    </ol>
+    <p class="cta"><a class="button primary" href="http://localhost:8788">Make a yapper</a></p>
+    <p class="sub">Prefer to run it yourself? The setup steps are in the <a href="https://github.com/ananyapandey9895/sarv#readme">README on GitHub</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p>Made for the <strong>Sarvam AI Hackathon 2026</strong>. Built on <a href="https://www.sarvam.ai">Sarvam AI</a>.</p>
+  <p><a href="https://github.com/ananyapandey9895/sarv">Source on GitHub</a></p>
+</footer>
+
+<div id="pet"><p id="pet-say" role="status">WASD to walk me · Esc to let me be</p><button type="button" id="pet-btn" aria-label="Chalo, a yapper. Press to make it talk. Walk it with the arrow keys."><canvas aria-hidden="true"></canvas></button></div>
+</body>
+</html>
