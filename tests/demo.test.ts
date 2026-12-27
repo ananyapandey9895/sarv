@@ -36,3 +36,11 @@ test('demo call to a garage reports back about the garage', async () => {
   }
   assert.fail('no summary arrived')
 })
+test('demo mode makes an agent that remembers and checks in', async () => {
+  const draft = JSON.parse(await req('POST', '/api/agents/draft', { idea: 'A gym buddy who won’t let me skip' })); assert.equal(draft.name, 'Pehelwan')
+  const a = JSON.parse(await req('POST', '/api/agents', draft)), id = JSON.parse(await req('POST', '/api/conversations', { agent: a.id })).id
+  assert.ok((await ask(id, 'I love filter coffee')).some(x => x.card?.type === 'memory'))
+  assert.match((await ask(id, 'What do you know about me?')).filter(x => x.type === 'text').map(x => x.text).join(''), /Loves filter coffee/)
+  const conv = JSON.parse(await req('POST', `/api/agents/${a.id}/checkin`)).conversation; assert.match(JSON.parse(await req('GET', `/api/conversations/${conv}`)).messages.at(-1).content, /filter coffee/)
+  for (const idea of ['My dadi, teaching me her recipes in Hinglish', 'Someone to quiz me for UPSC every night', 'A trip planner for broke weekends from Delhi', 'A calm friend for when I overthink', 'plant doctor']) assert.ok(JSON.parse(await req('POST', '/api/agents/draft', { idea })).name)
+})

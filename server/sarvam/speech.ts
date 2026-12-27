@@ -1,7 +1,7 @@
 import WebSocket from 'ws'
 import { config } from '../config.ts'
 import { errText, log } from '../log.ts'
-import { lang, type Lang } from './languages.ts'
+import { lang, withVoice, type Lang } from './languages.ts'
 import { sarvamFail, sarvamHeaders } from './llm.ts'
 
 const wsBase = () => config.sarvam.base.replace(/^http/, 'ws')
@@ -74,8 +74,8 @@ export class TtsStream {
 /** Removes markdown and links so they aren't read aloud. */
 export const speakable = (t: string) => t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/[*_#`>|]+/g, '').replace(/^\s*[-•]\s+/gm, '').replace(/[ \t]+/g, ' ')
 
-export async function tts(text: string, languageId: string): Promise<Buffer> {
-  const l = lang(languageId) ?? lang('en')!
+export async function tts(text: string, languageId: string, speaker?: string | null): Promise<Buffer> {
+  const l = withVoice(lang(languageId) ?? lang('en')!, speaker)
   const r = await fetch(`${config.sarvam.base}/text-to-speech/stream`, {
     method: 'POST', headers: sarvamHeaders(), signal: AbortSignal.timeout(45_000),
     body: JSON.stringify({ text: speakable(text).slice(0, 3000), language_code: l.code, speaker: l.tts.speaker, model: l.tts.model, output_audio_codec: 'mp3' }),

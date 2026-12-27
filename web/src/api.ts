@@ -1,4 +1,6 @@
-export interface Agent { id: string; name: string; short: string; icon: string; description: string; capabilities: string[]; prompts: string[]; notice?: string }
+import type { Checkin, Face, Skill, Tone, Voice } from '../../shared/agent.ts'
+export interface Agent { id: string; name: string; short: string; icon: string; description: string; capabilities: string[]; prompts: string[]; notice?: string; face?: Face
+  custom?: boolean; mine?: boolean; shared?: boolean; tone?: Tone; greeting?: string; voice?: Voice | null; skills?: Skill[]; instructions?: string; callsYou?: string | null; checkin?: Checkin | null }
 export interface User { id: string; email: string | null; name: string; isGuest: boolean; phone: string | null; hasPin: boolean; prefs: { language?: string } }
 export interface Status {
   agents: Agent[]; languages: { id: string; label: string; native: string }[]; retentionDays: number

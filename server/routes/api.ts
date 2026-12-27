@@ -1,11 +1,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
+import { addMemory, agentBody, agentFor, agentsOf, createAgent, customRow, deleteAgent, draftAgent, isCustom, memories, ownRow, publicAgent, remix, updateAgent } from '../agents/custom.ts'
 import { allAgents, getAgent } from '../agents/registry.ts'
-import { checkSecret, COOKIE, createGuest, createSession, hashSecret, publicUser, sha, userFromToken, type User } from '../auth.ts'
+import { checkSecret, COOKIE, createGuest, createSession, hashSecret, moveGuest, publicUser, sha, userFromToken, type User } from '../auth.ts'
 import { config } from '../config.ts'
 import { id, one, q } from '../db.ts'
 import { errText } from '../log.ts'
-import { getConversation, newConversation, runTurn } from '../orchestrator/engine.ts'
+import { checkIn, getConversation, newConversation, runTurn } from '../orchestrator/engine.ts'
 import { HELPLINES } from '../orchestrator/safety.ts'
 import { isLangId, LANGS } from '../sarvam/languages.ts'
 import { SarvamError } from '../sarvam/llm.ts'
@@ -63,7 +64,7 @@ export function apiRoutes(app: FastifyInstance) {
     const u = await one<User & { pass_hash: string }>('select * from users where email=$1', [b.email])
     if (!await checkSecret(b.password, u?.pass_hash ?? null) || !u) throw new HttpError(401, 'The email or password is incorrect.')
     const g = await userFromToken(r.cookies[COOKIE])
-    if (g?.is_guest) await q('update conversations set user_id=$1 where user_id=$2', [u.id, g.id])
+    if (g?.is_guest) await moveGuest(g.id, u.id)
     await setCookie(rep, u.id)
     return publicUser(u)
   })
@@ -77,12 +78,31 @@ export function apiRoutes(app: FastifyInstance) {
   })
   app.delete('/api/me', tight, async (r, rep) => { const u = await requireUser(r); await q('delete from users where id=$1', [u.id]); rep.clearCookie(COOKIE, { path: '/' }); return { ok: true } })
 
+  // ---- agents people make
+  const agentId = (r: FastifyRequest) => String((r.params as any).id)
+  const visible = async (r: FastifyRequest, u: User) => { const a = await customRow(agentId(r), u.id); if (!a) throw new HttpError(404, 'This agent doesn’t exist, or isn’t shared any more.'); return a }
+  const mine = async (r: FastifyRequest, u: User) => { const a = await ownRow(agentId(r), u.id); if (!a) throw new HttpError(404, 'Agent not found.'); return a }
+  const limit = (e: unknown): never => { throw new HttpError(400, errText(e)) }
+  app.get('/api/agents', async r => { const u = await requireUser(r); return (await agentsOf(u.id)).map(a => publicAgent(a, u.id)) })
+  app.post('/api/agents/draft', paid, async r => { await requireUser(r); const b = body(z.object({ idea: z.string().trim().min(3, 'Say a little more about the agent you want.').max(1000), current: agentBody.optional() }), r); return draftAgent(b.idea, b.current) })
+  app.post('/api/agents', paid, async r => { const u = await requireUser(r); return publicAgent(await createAgent(u.id, body(agentBody, r)).catch(limit), u.id) })
+  app.get('/api/agents/:id', async r => { const u = await requireUser(r); return publicAgent(await visible(r, u), u.id) })
+  app.put('/api/agents/:id', async r => { const u = await requireUser(r); await mine(r, u); return publicAgent((await updateAgent(agentId(r), u.id, body(agentBody, r)))!, u.id) })
+  app.patch('/api/agents/:id', async r => { const u = await requireUser(r), b = body(z.object({ shared: z.boolean() }), r); await mine(r, u); await q('update agents set shared=$2 where id=$1', [agentId(r), b.shared]); return publicAgent(await mine(r, u), u.id) })
+  app.delete('/api/agents/:id', async r => { const u = await requireUser(r); if (!await deleteAgent(agentId(r), u.id)) throw new HttpError(404, 'Agent not found.'); return { ok: true } })
+  app.post('/api/agents/:id/remix', paid, async r => { const u = await requireUser(r); return publicAgent(await remix(await visible(r, u), u.id).catch(limit), u.id) })
+  app.post('/api/agents/:id/checkin', paid, async r => { const u = await requireUser(r), x = await checkIn(await mine(r, u), u); return { conversation: x.conv.id } })
+  app.get('/api/agents/:id/memories', async r => { const u = await requireUser(r); return memories(agentId(r), u.id) })
+  app.post('/api/agents/:id/memories', async r => { const u = await requireUser(r), b = body(z.object({ text: z.string().trim().min(3, 'Write a little more.').max(200) }), r); await visible(r, u); return addMemory(agentId(r), u.id, b.text) })
+  app.delete('/api/memories/:id', async r => { const u = await requireUser(r); await q('delete from memories where id=$1 and user_id=$2', [agentId(r), u.id]); return { ok: true } })
+
   // ---- conversations
   app.get('/api/conversations', async r => { const u = await requireUser(r); return q('select id,agent_id,pinned,title,language,updated from conversations where user_id=$1 and exists(select 1 from messages m where m.conversation_id=conversations.id) order by updated desc limit 60', [u.id]) })
   app.post('/api/conversations', async r => {
     const u = await requireUser(r), b = body(z.object({ agent: z.string().optional(), language: z.string().refine(isLangId).optional() }), r)
-    if (b.agent && b.agent !== 'auto' && !getAgent(b.agent)) throw new HttpError(400, 'Unknown agent.')
-    return newConversation(u.id, b)
+    const custom = b.agent && isCustom(b.agent) ? await customRow(b.agent, u.id) : undefined
+    if (b.agent && b.agent !== 'auto' && !custom && !getAgent(b.agent)) throw new HttpError(400, 'That agent is not available.')
+    return newConversation(u.id, { ...b, custom })
   })
   app.get('/api/conversations/:id', async r => {
     const u = await requireUser(r), c = await own(r, u)
@@ -120,7 +140,7 @@ export function apiRoutes(app: FastifyInstance) {
   })
 
   // ---- speech and translation
-  app.post('/api/tts', paid, async (r, rep) => { await requireUser(r); const b = body(z.object({ text: z.string().min(1).max(5000), language: z.string() }), r); return rep.type('audio/mpeg').send(await tts(b.text, b.language)) })
+  app.post('/api/tts', paid, async (r, rep) => { const u = await requireUser(r), b = body(z.object({ text: z.string().min(1).max(5000), language: z.string(), agent: z.string().max(60).optional() }), r); return rep.type('audio/mpeg').send(await tts(b.text, b.language, b.agent ? (await agentFor(b.agent, u.id))?.custom?.voice : null)) })
   app.post('/api/stt', paid, async r => {
     await requireUser(r)
     const f = await r.file()
