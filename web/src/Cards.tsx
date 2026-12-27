@@ -50,7 +50,7 @@ function Quiz({ c }: { c: Card }) {
         <fieldset key={i} className="grid gap-2"><legend className="mb-2 font-semibold">{i + 1}. {q.q}</legend>
           {q.options.map((o: string, n: number) => {
             const picked = a[i] === n, show = a[i] != null, ok = n === q.answer
-            return <button key={n} disabled={show} onClick={() => setA({ ...a, [i]: n })} className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left ${show && ok ? 'border-good font-semibold text-good' : show && picked ? 'border-alert text-alert' : 'border-line-strong bg-paper'} ${show ? '' : 'hover:bg-sunk'}`}>{o}{show && ok && <Check className="size-5 shrink-0" aria-label="Correct answer" />}{show && picked && !ok && <X className="size-5 shrink-0" aria-label="Your answer, incorrect" />}</button>
+            return <button key={n} disabled={show} onClick={() => setA({ ...a, [i]: n })} className={`flex min-h-11 items-center justify-between gap-3 border-3 px-3 py-2 text-left ${show && ok ? 'border-good font-semibold text-good' : show && picked ? 'border-alert text-alert' : 'border-line-strong bg-paper'} ${show ? '' : 'hover:bg-sunk'}`}>{o}{show && ok && <Check className="size-5 shrink-0" aria-label="Correct answer" />}{show && picked && !ok && <X className="size-5 shrink-0" aria-label="Your answer, incorrect" />}</button>
           })}
           {a[i] != null && <p className="text-muted" role="status">{q.why}</p>}
         </fieldset>))}
@@ -69,7 +69,7 @@ function Action({ c, status }: { c: Card; status?: string }) {
     try { const r = await api('POST', `/actions/${c.id}/approve`); setS('approved'); setCallId(r.call?.id); toast(r.message) } catch (e) { toast((e as Error).message, 'error') } finally { setBusy(false) }
   }
   return (
-    <section className="grid gap-3 rounded-box border-2 border-booth bg-raised p-4" aria-label="Call request">
+    <section className="grid panel gap-3 p-4" aria-label="Call request">
       <h3 className="flex items-center gap-2 text-lg font-bold"><PhoneCall className="size-5" aria-hidden />Call {k.name}?</h3>
       <p>{what}</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
@@ -98,7 +98,7 @@ function One({ c, ask, actions }: { c: Card; ask?: (t: string) => void; actions:
     case 'link': return <LinkCard c={c} />
     case 'quiz': return <Quiz c={c} />
     case 'action': return <Action c={c} status={actions[c.id]} />
-    case 'helpline': return <a href={`tel:${c.phone}`} className="flex min-h-16 items-center gap-3 rounded-xl bg-alert px-4 py-3 text-on-alert hover:opacity-90"><Phone className="size-6 shrink-0" aria-hidden /><span><span className="block text-xl font-bold tabular-nums">Dial {prettyPhone(c.phone)}</span><span className="block">{c.name}. {c.note}</span></span></a>
+    case 'helpline': return <a href={`tel:${c.phone}`} className="flex min-h-16 items-center gap-3 edge bg-alert px-4 py-3 text-on-alert hover:opacity-90"><Phone className="size-6 shrink-0" aria-hidden /><span><span className="block text-xl font-bold tabular-nums">Dial {prettyPhone(c.phone)}</span><span className="block">{c.name}. {c.note}</span></span></a>
     case 'weather': return <section className="panel grid gap-3 p-4"><h3 className="text-lg font-bold">Weather, {c.place}</h3><p>{c.now}</p><ul className="grid gap-1">{c.days.map((d: any) => <li key={d.date} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-4 tabular-nums"><span>{day(d.date)}</span><span>{Math.round(d.min)}° to {Math.round(d.max)}°</span><span className="w-20 text-right text-muted">{d.rainChance ?? 0}% rain</span></li>)}</ul><Src>{c.source}</Src></section>
     case 'route': return <section className="panel grid gap-2 p-4"><p className="text-xl font-bold tabular-nums">{c.km} km, about {c.minutes >= 60 ? `${Math.floor(c.minutes / 60)} h ${c.minutes % 60} min` : `${c.minutes} min`}</p><p>{c.from} to {c.to}</p><p className="text-muted">Driving, without live traffic</p><div><Out href={c.mapsUrl}><Navigation className="size-4" aria-hidden />Directions</Out></div><Src>{c.source}</Src></section>
     case 'emi': return <section className="panel p-4"><p className="text-muted">Monthly EMI</p><p className="text-3xl font-bold tabular-nums">{rupees(c.emi)}</p><dl className="mt-3 grid grid-cols-2 gap-y-1 tabular-nums"><dt className="text-muted">Loan</dt><dd className="text-right">{rupees(c.principal)}</dd><dt className="text-muted">Rate and term</dt><dd className="text-right">{c.rate}% for {c.months} months</dd><dt className="text-muted">Total interest</dt><dd className="text-right">{rupees(c.interest)}</dd><dt className="text-muted">Total you pay</dt><dd className="text-right font-bold">{rupees(c.total)}</dd></dl></section>

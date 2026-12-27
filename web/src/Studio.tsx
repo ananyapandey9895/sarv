@@ -9,7 +9,7 @@ import { useApp, useOpen } from './ui'
 export const studio: { idea?: string } = {}
 const KEY = 'draft'
 const saved = () => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as AgentDraft | null } catch { return null } }
-const PART: Record<Part, string> = { head: 'Head', eyes: 'Eyes', mouth: 'Mouth', top: 'Top', extra: 'Extra', color: 'Colour' }
+const PART: Record<Part, string> = { head: 'Body', eyes: 'Eyes', mouth: 'Mouth', top: 'Hat', extra: 'Extra', color: 'Colour' }
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const checkinText = (c: Checkin) => `${c.days.length === 7 ? 'Every day' : c.days.toSorted().map(d => DAYS[d]).join(', ')} at ${new Date(`2000-01-01T${c.time}`).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`
 const randomFace = () => faceFrom(crypto.randomUUID())
@@ -21,7 +21,7 @@ export function Studio({ id }: { id?: string }) {
   const make = async (text: string) => { setErr(''); try { setD(await api<AgentDraft>('POST', '/agents/draft', { idea: text })) } catch (e) { setErr((e as Error).message) } }
   useEffect(() => {
     if (id) { api<Agent>('GET', '/agents/' + id).then(a => a.mine ? setD({ name: a.name, tagline: a.description, tone: a.tone!, instructions: a.instructions!, greeting: a.greeting!, prompts: a.prompts, skills: a.skills!, voice: a.voice ?? null, callsYou: a.callsYou ?? null, face: a.face!, checkin: a.checkin ?? null }) : app.go('/a/' + id), e => setErr(e.message)); return }
-    if (studio.idea) { const text = studio.idea; delete studio.idea; void make(text) } else if (!d && !idea) app.go('/')
+    if (studio.idea) { const text = studio.idea; delete studio.idea; void make(text) } else if (!d && !idea) app.go('/make')
   }, [])
   useEffect(() => { if (d && !id) sessionStorage.setItem(KEY, JSON.stringify(d)) }, [d])
   const tidy = (): AgentDraft => ({ ...d!, prompts: d!.prompts.map(p => p.trim()).filter(Boolean) })
@@ -39,16 +39,16 @@ export function Studio({ id }: { id?: string }) {
   return (
     <div className="h-full overflow-y-auto"><div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
       <section className="arrive panel grid gap-4 p-5 lg:sticky lg:top-6" aria-label="Your agent">
-        <FaceArt face={d.face} look className="aspect-square w-full max-w-72 justify-self-center rounded-box lg:max-w-none" label={`${d.name}’s face`} />
+        <FaceArt face={d.face} look className="aspect-square w-full max-w-72 justify-self-center border-3 border-line-strong bg-pale lg:max-w-none" label={`${d.name}’s face`} />
         <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="text-4xl font-bold">{d.name || 'No name yet'}</h1><button className="btn-line px-4" onClick={() => set({ face: randomFace() })}><Dices className="size-5" aria-hidden />New face</button></div>
         <p>{d.tagline}</p>
         <div className="grid grid-cols-2 gap-2">{(Object.keys(PARTS) as Part[]).map(p => <Stepper key={p} label={PART[p]} onStep={n => set({ face: { ...d.face, [p]: (d.face[p] + n + PARTS[p]) % PARTS[p] } as Face })} />)}</div>
       </section>
 
       <form className="grid gap-6" onSubmit={e => { e.preventDefault(); void save() }}>
-        <section className="grid gap-3 rounded-box bg-booth p-5 text-on-booth">
-          <label htmlFor="change" className="font-title text-2xl leading-none font-bold tracking-tight uppercase">Not quite right? Say what to change</label>
-          <div className="flex flex-wrap gap-2"><input id="change" className="min-h-11 min-w-0 flex-[1_1_14rem] rounded-xl bg-white px-3 text-[#1b1b1b] placeholder:text-[#5c5c5c]" value={ask} maxLength={1000} onChange={e => setAsk(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void change() } }} placeholder="Make it funnier, and talk in Hinglish" /><button type="button" className="btn bg-[#1b1b1b] text-white hover:bg-[#333333]" disabled={busy || !ask.trim()} onClick={change}><WandSparkles className="size-5" aria-hidden />{busy ? 'Working' : 'Change it'}</button></div>
+        <section className="grid gap-3 border-3 border-line-strong bg-booth p-5 text-on-booth shadow-pixel">
+          <label htmlFor="change" className="font-title text-2xl leading-none font-bold">Not quite right? Say what to change</label>
+          <div className="flex flex-wrap gap-2"><input id="change" className="field w-auto min-w-0 flex-[1_1_14rem]" value={ask} maxLength={1000} onChange={e => setAsk(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void change() } }} placeholder="Make it funnier, and talk in Hinglish" /><button type="button" className="btn-line" disabled={busy || !ask.trim()} onClick={change}><WandSparkles className="size-5" aria-hidden />{busy ? 'Working' : 'Change it'}</button></div>
         </section>
         <Box title="Who it is">
           <Row id="name" label="Name"><input id="name" className="field" value={d.name} maxLength={40} required onChange={e => set({ name: e.target.value })} /></Row>
@@ -57,7 +57,7 @@ export function Studio({ id }: { id?: string }) {
           <Row id="you" label="What it calls you"><input id="you" className="field" value={d.callsYou ?? ''} maxLength={40} placeholder="Boss, beta, your nickname" onChange={e => set({ callsYou: e.target.value })} /></Row>
           <Row id="voice" label="Voice"><select id="voice" className="field" value={d.voice ?? ''} onChange={e => set({ voice: (e.target.value || null) as AgentDraft['voice'] })}><option value="">Best match for the language</option>{VOICE_IDS.map(v => <option key={v} value={v}>{VOICES[v]}</option>)}</select></Row>
         </Box>
-        <Box title="What it can do"><div className="grid gap-2 sm:grid-cols-2">{SKILL_IDS.map(s => { const on = d.skills.includes(s); return <label key={s} className={`flex min-h-16 items-center gap-3 rounded-xl px-4 py-2 ${on ? 'bg-soft' : 'bg-paper'}`}><input type="checkbox" className="size-5 shrink-0 accent-[#8cc63f]" checked={on} onChange={() => set({ skills: on ? d.skills.filter(x => x !== s) : [...d.skills, s] })} /><span><span className="block font-semibold">{SKILLS[s].label}</span><span className="block text-sm text-muted">{SKILLS[s].hint}</span></span></label> })}</div></Box>
+        <Box title="What it can do"><div className="grid gap-2 sm:grid-cols-2">{SKILL_IDS.map(s => { const on = d.skills.includes(s); return <label key={s} className={`flex min-h-16 items-center gap-3 border-3 px-4 py-2 ${on ? 'border-line-strong bg-pale' : 'border-line bg-paper'}`}><input type="checkbox" className="size-5 shrink-0 accent-booth" checked={on} onChange={() => set({ skills: on ? d.skills.filter(x => x !== s) : [...d.skills, s] })} /><span><span className="block font-semibold">{SKILLS[s].label}</span><span className="block text-sm text-muted">{SKILLS[s].hint}</span></span></label> })}</div></Box>
         <Box title="It checks in on you first">
           <Toggle on={!!d.checkin} onChange={on => set({ checkin: on ? { time: '08:00', days: [0, 1, 2, 3, 4, 5, 6], about: 'Ask how I’m doing and what I want to get done today.', ring: false } : null })} label="Let it message me without being asked" />
           {d.checkin && <CheckinFields c={d.checkin} set={c => set({ checkin: c })} canRing={!!app.user.phone && !!app.status.telephony.provider} />}
@@ -67,7 +67,7 @@ export function Studio({ id }: { id?: string }) {
           <Row id="hi" label="First thing it says"><textarea id="hi" className="field min-h-20 py-2" value={d.greeting} maxLength={400} required onChange={e => set({ greeting: e.target.value })} /></Row>
           <fieldset className="grid gap-2"><legend className="mb-2 font-semibold">Things to ask it</legend>{[0, 1, 2].map(i => <input key={i} aria-label={`Suggestion ${i + 1}`} className="field" maxLength={120} value={d.prompts[i] ?? ''} onChange={e => set({ prompts: [0, 1, 2].map(n => n === i ? e.target.value : d.prompts[n] ?? '') })} />)}</fieldset>
         </Box>
-        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 bg-paper px-4 py-4">{err && <p role="alert" className="w-full text-alert">{err}</p>}<button className="btn-booth min-h-14 flex-1 text-lg" disabled={busy}>{id ? 'Save changes' : `Bring ${d.name || 'it'} to life`}</button><button type="button" className="btn-line min-h-14" onClick={() => { if (!id) sessionStorage.removeItem(KEY); app.go(id ? '/a/' + id : '/') }}>{id ? 'Cancel' : 'Start over'}</button></div>
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 bg-paper px-4 py-4">{err && <p role="alert" className="w-full text-alert">{err}</p>}<button className="btn-booth min-h-14 flex-1 text-lg" disabled={busy}>{id ? 'Save changes' : `Bring ${d.name || 'it'} to life`}</button><button type="button" className="btn-line min-h-14" onClick={() => { if (!id) sessionStorage.removeItem(KEY); app.go(id ? '/a/' + id : '/make') }}>{id ? 'Cancel' : 'Start over'}</button></div>
       </form>
     </div></div>
   )
@@ -77,8 +77,8 @@ function Building({ failed, idea, setIdea, retry }: { failed: string; idea: stri
   const [face, setFace] = useState<Face>(() => faceFrom(idea)), { go } = useApp()
   useEffect(() => { if (failed || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = setInterval(() => setFace(randomFace()), 180); return () => clearInterval(t) }, [failed])
   return <div className="grid h-full place-content-center justify-items-center gap-5 overflow-y-auto p-6 text-center">
-    <FaceArt face={face} className="size-48 rounded-box sm:size-64" />
-    {failed ? <><p role="alert" className="max-w-md">{failed}</p>{retry && <form className="grid w-full max-w-md gap-3" onSubmit={e => { e.preventDefault(); retry() }}><label htmlFor="again" className="sr-only">Your idea</label><textarea id="again" className="field min-h-24 py-2" value={idea} maxLength={1000} onChange={e => setIdea(e.target.value)} /><button className="btn-booth">Try again</button></form>}<button className="btn-line" onClick={() => go('/')}>Go home</button></>
+    <FaceArt face={face} className="size-48 sm:size-64" />
+    {failed ? <><p role="alert" className="max-w-md">{failed}</p>{retry && <form className="grid w-full max-w-md gap-3" onSubmit={e => { e.preventDefault(); retry() }}><label htmlFor="again" className="sr-only">Your idea</label><textarea id="again" className="field min-h-24 py-2" value={idea} maxLength={1000} onChange={e => setIdea(e.target.value)} /><button className="btn-booth">Try again</button></form>}<button className="btn-line" onClick={() => go('/home')}>Go home</button></>
       : <><h1 className="text-4xl font-bold" role="status">{retry ? 'Making your agent' : 'Opening your agent'}</h1>{idea && <p className="max-w-md text-lg text-muted">“{idea}”</p>}</>}
   </div>
 }
@@ -92,6 +92,6 @@ function CheckinFields({ c, set, canRing }: { c: Checkin; set: (c: Checkin) => v
 }
 const Box = ({ title, children }: { title: string; children: ReactNode }) => <section className="panel grid gap-4 p-5"><h2 className="text-2xl font-bold">{title}</h2>{children}</section>
 const Row = ({ id, label, children }: { id: string; label: string; children: ReactNode }) => <div className="grid gap-1.5"><label htmlFor={id} className="font-semibold">{label}</label>{children}</div>
-const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => <button type="button" aria-pressed={on} onClick={onClick} className={`btn px-4 ${on ? 'bg-booth text-on-booth' : 'bg-soft text-ink hover:bg-line'}`}>{children}</button>
-export const Toggle = ({ on, onChange, label, hint, disabled }: { on: boolean; onChange: (on: boolean) => void; label: string; hint?: string; disabled?: boolean }) => <label className="flex min-h-11 items-center gap-3"><input type="checkbox" role="switch" className="size-5 shrink-0 accent-[#8cc63f]" checked={on} disabled={disabled} onChange={e => onChange(e.target.checked)} /><span><span className="font-semibold">{label}</span>{hint && <span className="block text-sm text-muted">{hint}</span>}</span></label>
-const Stepper = ({ label, onStep }: { label: string; onStep: (n: number) => void }) => <div className="flex items-center justify-between rounded-full bg-soft"><button type="button" className="btn-icon hover:bg-line" aria-label={`Previous ${label.toLowerCase()}`} onClick={() => onStep(-1)}><ChevronLeft className="size-5" /></button><span className="text-sm font-semibold">{label}</span><button type="button" className="btn-icon hover:bg-line" aria-label={`Next ${label.toLowerCase()}`} onClick={() => onStep(1)}><ChevronRight className="size-5" /></button></div>
+const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) => <button type="button" aria-pressed={on} onClick={onClick} className={`btn px-4 ${on ? 'bg-booth text-on-booth' : 'bg-soft text-ink hover:bg-pale'}`}>{children}</button>
+export const Toggle = ({ on, onChange, label, hint, disabled }: { on: boolean; onChange: (on: boolean) => void; label: string; hint?: string; disabled?: boolean }) => <label className="flex min-h-11 items-center gap-3"><input type="checkbox" role="switch" className="size-5 shrink-0 accent-booth" checked={on} disabled={disabled} onChange={e => onChange(e.target.checked)} /><span><span className="font-semibold">{label}</span>{hint && <span className="block text-sm text-muted">{hint}</span>}</span></label>
+const Stepper = ({ label, onStep }: { label: string; onStep: (n: number) => void }) => <div className="flex items-center justify-between edge bg-soft"><button type="button" className="btn-icon hover:bg-line" aria-label={`Previous ${label.toLowerCase()}`} onClick={() => onStep(-1)}><ChevronLeft className="size-5" /></button><span className="text-sm font-semibold">{label}</span><button type="button" className="btn-icon hover:bg-line" aria-label={`Next ${label.toLowerCase()}`} onClick={() => onStep(1)}><ChevronRight className="size-5" /></button></div>

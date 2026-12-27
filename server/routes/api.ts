@@ -2,10 +2,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { addMemory, agentBody, agentFor, agentsOf, createAgent, customRow, deleteAgent, draftAgent, isCustom, memories, ownRow, publicAgent, remix, updateAgent } from '../agents/custom.ts'
 import { allAgents, getAgent } from '../agents/registry.ts'
-import { checkSecret, COOKIE, createGuest, createSession, hashSecret, moveGuest, publicUser, sha, userFromToken, type User } from '../auth.ts'
+import { checkSecret, COOKIE, createGuest, createSession, hashSecret, moveGuest, publicUser, sha, token, userFromToken, type User } from '../auth.ts'
 import { config } from '../config.ts'
 import { id, one, q } from '../db.ts'
-import { errText } from '../log.ts'
+import { resetBy, sendReset } from '../email.ts'
+import { readFile } from '../files/extract.ts'
+import { errText, log } from '../log.ts'
 import { checkIn, getConversation, newConversation, runTurn } from '../orchestrator/engine.ts'
 import { HELPLINES } from '../orchestrator/safety.ts'
 import { isLangId, LANGS } from '../sarvam/languages.ts'
@@ -38,7 +40,7 @@ export function apiRoutes(app: FastifyInstance) {
     return {
       agents: allAgents().map(({ keywords: _k, instructions: _i, tools: _t, ...a }) => a),
       languages: LANGS.map(({ id, label, native }) => ({ id, label, native })), helplines: HELPLINES,
-      services: { sarvam: !!config.sarvam.key, googlePlaces: !!config.googleKey, webSearch: !!config.tavilyKey, jobs: !!(config.adzuna.id && config.adzuna.key), mandi: !!config.dataGovKey, whatsapp: whatsappReady() ? config.twilio.whatsapp.replace('whatsapp:', '') : null },
+      services: { sarvam: !!config.sarvam.key, googlePlaces: !!config.googleKey, webSearch: !!config.tavilyKey, jobs: !!(config.adzuna.id && config.adzuna.key), mandi: !!config.dataGovKey, passwordReset: resetBy(), whatsapp: whatsappReady() ? config.twilio.whatsapp.replace('whatsapp:', '') : null },
       telephony: p ? { provider: p.name, number: p.number, can: p.can } : { provider: null, missing: missingTelephony() }, retentionDays: config.retentionDays,
     }
   })
@@ -65,6 +67,33 @@ export function apiRoutes(app: FastifyInstance) {
     if (!await checkSecret(b.password, u?.pass_hash ?? null) || !u) throw new HttpError(401, 'The email or password is incorrect.')
     const g = await userFromToken(r.cookies[COOKIE])
     if (g?.is_guest) await moveGuest(g.id, u.id)
+    await setCookie(rep, u.id)
+    return publicUser(u)
+  })
+  app.post('/api/forgot', tight, async r => {
+    const { email } = body(creds.pick({ email: true }), r)
+    if (!resetBy()) throw new HttpError(503, 'Password reset isn’t set up on this server yet.')
+    const u = await one<User>('select * from users where email=$1', [email])
+    // The answer and its timing are the same either way, so this can't be used to find out who has an account.
+    if (u) void (async () => {
+      if ((await q(`select 1 from resets where user_id=$1 and created > now() - interval '1 hour'`, [u.id])).length >= 3) return
+      const t = token()
+      await q(`insert into resets(token_hash,user_id,expires) values($1,$2,now() + interval '30 minutes')`, [sha(t), u.id])
+      await sendReset(email, t)
+    })().catch(e => log('error', 'reset.failed', { e: errText(e) }))
+    return { ok: true }
+  })
+  app.post('/api/reset', tight, async (r, rep) => {
+    const b = body(z.object({ token: z.string().max(100), password: creds.shape.password }), r)
+    const hash = await hashSecret(b.password)
+    // Deleting the link is what claims it, so it can only ever work once.
+    const used = await one<{ user_id: string }>('delete from resets where token_hash=$1 and expires>now() returning user_id', [sha(b.token)])
+    if (!used) throw new HttpError(400, 'This link has expired or was already used. Ask for a new one.')
+    const u = (await one<User>('update users set pass_hash=$2 where id=$1 returning *', [used.user_id, hash]))!
+    const g = await userFromToken(r.cookies[COOKIE])
+    if (g?.is_guest) await moveGuest(g.id, u.id)
+    await q('delete from resets where user_id=$1', [u.id])
+    await q('delete from sessions where user_id=$1', [u.id])
     await setCookie(rep, u.id)
     return publicUser(u)
   })
@@ -123,14 +152,24 @@ export function apiRoutes(app: FastifyInstance) {
   })
   app.delete('/api/conversations/:id', async r => { const u = await requireUser(r), c = await own(r, u); await q('delete from calls where conversation_id=$1', [c.id]); await q('delete from conversations where id=$1', [c.id]); return { ok: true } })
 
+  app.post('/api/conversations/:id/files', paid, async r => {
+    const u = await requireUser(r), c = await own(r, u)
+    if ((await one<{ n: number }>('select count(*)::int as n from files where conversation_id=$1', [c.id]))!.n >= 10) throw new HttpError(400, 'A chat can hold 10 files. Start a new chat to add more.')
+    const f = await r.file()
+    if (!f) throw new HttpError(400, 'Choose a file first.')
+    const data = await f.toBuffer().catch(() => { throw new HttpError(413, 'That file is too big. Files can be up to 5 MB.') })
+    const name = (f.filename || 'File').replace(/[\p{Cc}<>"]/gu, '').slice(-100), x = await readFile(name, data).catch(e => { throw new HttpError(400, errText(e)) })
+    return one('insert into files(id,conversation_id,name,content,cut) values($1,$2,$3,$4,$5) returning id,name,cut', [id(), c.id, name, x.text, x.cut])
+  })
   app.post('/api/conversations/:id/messages', paid, async (r, rep) => {
     const u = await requireUser(r), conv = await own(r, u)
-    const { text } = body(z.object({ text: z.string().trim().min(1, 'Type a message first.').max(8000, 'That message is too long.') }), r)
+    const { text, file } = body(z.object({ text: z.string().trim().min(1, 'Type a message first.').max(8000, 'That message is too long.'), file: z.string().max(60).optional() }), r)
+    if (file && !await one('select 1 from files where id=$1 and conversation_id=$2 and message_id is null', [file, conv.id])) throw new HttpError(400, 'That file isn’t available. Add it again.')
     rep.hijack()
     rep.raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', 'x-accel-buffering': 'no' })
     const ctrl = new AbortController()
     rep.raw.on('close', () => ctrl.abort())
-    await runTurn({ user: u, conv, text, channel: 'web', signal: ctrl.signal, onEvent: e => { if (!rep.raw.writableEnded) rep.raw.write(`data: ${JSON.stringify(e)}\n\n`) } })
+    await runTurn({ user: u, conv, text, file, channel: 'web', signal: ctrl.signal, onEvent: e => { if (!rep.raw.writableEnded) rep.raw.write(`data: ${JSON.stringify(e)}\n\n`) } })
     rep.raw.end()
   })
   app.post('/api/messages/:id/feedback', async r => {

@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto'
-import { BRAND, BRAND_HI } from '../../shared/brand.ts'
+import { BRAND, BRAND_SPOKEN_HI } from '../../shared/brand.ts'
 import { agentFor } from '../agents/custom.ts'
 import { checkSecret, createGuest, moveGuest, sha, token, type User } from '../auth.ts'
 import { notify } from '../bus.ts'
@@ -137,7 +137,7 @@ async function agentCall(call: CallRow, transport: Transport, audio: any, transc
   const greet = async () => {
     const a = conv.agent_id !== 'auto' ? await agentFor(conv.agent_id, user.id) : undefined
     speaker = a?.custom?.voice ?? undefined
-    const name = a?.custom ? a.name : BRAND, nameHi = a?.custom ? a.name : BRAND_HI
+    const name = a?.custom ? a.name : BRAND, nameHi = a?.custom ? a.name : BRAND_SPOKEN_HI
     if (call.payload?.opening) { const l = replyLanguage(conv, call.payload.opening); return session.speak(call.payload.opening, l) }
     const seen = await one('select 1 from messages where conversation_id=$1 limit 1', [conv.id])
     if (seen) return say(`Hi, this is ${name}, an AI assistant. We were talking about: ${conv.title}. How would you like to continue?`, `नमस्ते, मैं ${nameHi} हूँ, एक ए आई असिस्टेंट। हम इस बारे में बात कर रहे थे: ${conv.title}। आगे क्या करें?`)
@@ -152,7 +152,7 @@ async function agentCall(call: CallRow, transport: Transport, audio: any, transc
       if (r.text) transcript.push({ who: BRAND, text: r.text })
     },
   })
-  if (locked) void say(`Hi, this is ${BRAND}. Please enter the four digit code shown on your screen.`, `नमस्ते, यह ${BRAND_HI} है। कृपया स्क्रीन पर दिख रहा चार अंकों का कोड दबाएँ।`)
+  if (locked) void say(`Hi, this is ${BRAND}. Please enter the four digit code shown on your screen.`, `नमस्ते, यह ${BRAND_SPOKEN_HI} है। कृपया स्क्रीन पर दिख रहा चार अंकों का कोड दबाएँ।`)
   else if (call.payload?.ownerId) session.speak(`Hi, this is ${BRAND}, an AI assistant. To continue your last conversation, enter your four digit PIN. Or just tell me what you need, in any language.`, 'en')
   else void greet()
 

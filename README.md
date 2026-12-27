@@ -77,7 +77,7 @@ Open http://localhost:8787. `npm run doctor` makes one small real request to eac
 npm run demo
 ```
 
-Open http://localhost:8788. This is the real app on made-up data: scripted answers, invented places and a pretend phone line. It ignores `.env`, never places a real call and forgets everything when it stops. Make an agent from one of the ideas on the home page, tell it "I love filter coffee", then ask what it knows about you. For the ready-made agents, try "Find a hospital near me", "My car won't start" or "EMI on ₹30 lakh at 8.5% for 20 years". Create an account with any email to try "Call for me".
+Open http://localhost:8788. This is the real app on made-up data: scripted answers, invented places and a pretend phone line. It ignores `.env`, never places a real call and forgets everything when it stops. Press **Try the demo** to ask something, or **Make one** to make an agent from one of the ideas. Tell your agent "I love filter coffee", then ask what it knows about you. For the ready-made agents, try "Find a hospital near me", "My car won't start" or "EMI on ₹30 lakh at 8.5% for 20 years". Create an account with any email to try "Call for me".
 
 ### Optional services
 
@@ -89,6 +89,7 @@ Yapper runs without these. When a live source is missing, the agent says so inst
 | Tavily | Property, government and web search | `TAVILY_API_KEY` |
 | Adzuna | Job listings | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
 | data.gov.in | Mandi prices | `DATA_GOV_IN_API_KEY` |
+| Resend | Password reset emails | `RESEND_API_KEY`, `EMAIL_FROM` |
 | Twilio or Exotel | Phone calls, plus WhatsApp through Twilio | See below |
 
 Maps, weather and routes work without a key, through OpenStreetMap, Open-Meteo and OSRM.
@@ -199,7 +200,7 @@ Current limits:
 - OpenStreetMap has few phone numbers for India. Google Places fills most of that gap.
 - There's no live traffic, or train, flight and hotel availability.
 - Reminders appear while the web app is open, or through a calendar file.
-- Documents have to be pasted as text; file upload isn't built.
+- You can add PDF, Word (.docx) and text files up to 5 MB. Agents read about the first 30,000 characters. Photos and scanned pages can't be read yet.
 - Menus and buttons are in English. Answers and calls are multilingual.
 - It runs as a single server process.
 

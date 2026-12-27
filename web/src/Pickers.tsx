@@ -6,7 +6,7 @@ import { Dialog, useApp } from './ui'
 export function LanguagePicker({ value, onChange }: { value: string; onChange: (l: string) => void }) {
   const { status } = useApp()
   return <label className="relative inline-flex items-center text-ink"><Languages className="pointer-events-none absolute left-3 size-4" aria-hidden /><span className="sr-only">Language</span>
-    <select value={value} onChange={e => onChange(e.target.value)} className="min-h-11 max-w-44 rounded-full bg-soft pr-2 pl-9 font-medium text-ink">
+    <select value={value} onChange={e => onChange(e.target.value)} className="min-h-11 edge max-w-44 bg-soft pr-2 pl-9 font-medium text-ink">
       <option value="auto">Any language</option>{status.languages.map(l => <option key={l.id} value={l.id}>{l.native}</option>)}
     </select></label>
 }

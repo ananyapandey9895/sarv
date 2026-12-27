@@ -55,6 +55,14 @@ test('scenario 6: "call me" verifies a new phone with an on-screen code', async 
   assert.equal((await c.req('POST', '/api/session')).data.phone, '+919000000003')
   p.send({ event: 'stop' }); await until(() => p.closed)
 })
+test('Hindi callers hear the product name', async () => {
+  const c = await Client.member('hindi@example.com')
+  const conv = (await c.req('POST', '/api/conversations', { agent: 'health', language: 'hi' })).data
+  assert.equal((await c.req('POST', '/api/calls/me', { conversationId: conv.id, phone: '9000000031' })).status, 200)
+  const p = new PhoneLine(tokenOf(state.twilio.at(-1)!.form.get('Twiml')!))
+  await said(/नमस्ते, यह यैपर है/)
+  p.send({ event: 'stop' }); await until(() => p.closed, 'hang up')
+})
 test('scenario 8: AI calls a business only after approval, shares only approved facts, and reports back', async () => {
   const c = await Client.member('biz@example.com'), id = await c.conv({ agent: 'health' })
   await c.req('PATCH', `/api/conversations/${id}`, loc)
