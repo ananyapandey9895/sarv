@@ -16,6 +16,7 @@ export const LANGS: Lang[] = [
   { id: 'gu', label: 'Gujarati', native: 'ગુજરાતી', code: 'gu-IN', tts: v4('pooja_gu_conversational'), script: /[\u0A80-\u0AFF]/, instruct: 'Reply in natural spoken Gujarati.' },
   { id: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ', code: 'pa-IN', tts: v4('anand_pa_customer'), script: /[\u0A00-\u0A7F]/, instruct: 'Reply in natural spoken Punjabi.' },
 ]
+export const withVoice = (l: Lang, speaker?: string | null): Lang => speaker ? { ...l, tts: v3(speaker) } : l
 export const lang = (x?: string | null) => LANGS.find(l => l.id === x) ?? LANGS.find(l => l.code === x)
 export const isLangId = (x: string) => x === 'auto' || LANGS.some(l => l.id === x)
 
