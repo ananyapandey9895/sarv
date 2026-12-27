@@ -152,7 +152,7 @@ const fakeUrl = `http://127.0.0.1:${(fake.address() as AddressInfo).port}`, want
 // Replaces every real service and ignores .env, so demo mode can never spend money or dial anyone.
 Object.assign(process.env, {
   NO_DOTENV: '1', SARVAM_API_KEY: 'demo', SARVAM_BASE_URL: fakeUrl, TWILIO_BASE_URL: fakeUrl, EXOTEL_BASE_URL: fakeUrl,
-  OVERPASS_URLS: fakeUrl + '/overpass', NOMINATIM_URL: fakeUrl + '/nominatim', PUBLIC_URL: 'http://khudka.test', DATABASE_URL: '', TELEPHONY_PROVIDER: 'twilio',
+  OVERPASS_URLS: fakeUrl + '/overpass', NOMINATIM_URL: fakeUrl + '/nominatim', PUBLIC_URL: 'http://yapper.test', DATABASE_URL: '', TELEPHONY_PROVIDER: 'twilio',
   TWILIO_ACCOUNT_SID: 'ACdemo', TWILIO_AUTH_TOKEN: 'demo', TWILIO_PHONE_NUMBER: '+15005550006', TWILIO_WHATSAPP_NUMBER: '',
   GOOGLE_PLACES_API_KEY: '', TAVILY_API_KEY: '', ADZUNA_APP_ID: '', ADZUNA_APP_KEY: '', DATA_GOV_IN_API_KEY: '',
 })

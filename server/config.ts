@@ -38,4 +38,4 @@ export const config = {
   },
   limits: { callsPerDay: int('MAX_CALLS_PER_DAY', 10), callSeconds: int('MAX_CALL_SECONDS', 600), turnsPerMinute: int('MAX_TURNS_PER_MINUTE', 20) },
 }
-export const USER_AGENT = 'khudka-prototype/0.1'
+export const USER_AGENT = 'yapper-prototype/0.1'

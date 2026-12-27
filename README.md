@@ -1,6 +1,6 @@
-<h1><img src="web/public/icon.svg" width="34" alt=""> Khudka <sub>खुदका</sub></h1>
+<h1><img src="web/public/icon.svg" width="34" alt=""> Yapper <sub></sub></h1>
 
-**Make an AI agent of your own.** Say who you need in one sentence, typed or spoken, in your own language. Khudka gives them a name, a face, a voice and a memory of you. The name means "your own" in Hindi.
+**Make an AI agent of your own.** Say who you need in one sentence, typed or spoken, in your own language. Yapper gives them a name, a face, a voice and a memory of you. The name means "your own" in Hindi.
 
 Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Open Initiative Track.
 
@@ -42,13 +42,13 @@ It works in English, Hindi, Hinglish, Tamil, Telugu, Bengali, Marathi, Kannada, 
 | Automobile & Roadside | "My car won't start" |
 | Daily Life | "Remind me to pay rent on the 1st at 10 am" |
 
-You don't have to choose one. Just ask, and Khudka picks the agent, or uses two together when a request needs both.
+You don't have to choose one. Just ask, and Yapper picks the agent, or uses two together when a request needs both.
 
 ## In an emergency
 
 Describe an emergency and the 112 and 108 buttons appear at once, with first steps and nearby hospitals. This part uses fixed rules, not the AI model, so it works even when the model is unavailable.
 
-The buttons open your own phone's dialler, because internet calling services such as Twilio don't carry emergency calls in India. Khudka can't send an ambulance and never says that one is coming.
+The buttons open your own phone's dialler, because internet calling services such as Twilio don't carry emergency calls in India. Yapper can't send an ambulance and never says that one is coming.
 
 ## Quick start
 
@@ -81,7 +81,7 @@ Open http://localhost:8788. This is the real app on made-up data: scripted answe
 
 ### Optional services
 
-Khudka runs without these. When a live source is missing, the agent says so instead of guessing.
+Yapper runs without these. When a live source is missing, the agent says so instead of guessing.
 
 | Service | Adds | Settings in `.env` |
 |---|---|---|
