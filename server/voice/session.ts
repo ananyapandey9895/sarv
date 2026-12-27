@@ -1,6 +1,6 @@
 import { log } from '../log.ts'
 import { sayPhones } from '../orchestrator/safety.ts'
-import { lang } from '../sarvam/languages.ts'
+import { lang, withVoice } from '../sarvam/languages.ts'
 import { SttStream, TtsStream, type TtsCodec } from '../sarvam/speech.ts'
 
 /** What a browser tab or phone line must provide. */
@@ -8,6 +8,8 @@ export interface Transport { audio: (b64: string) => void; clear: () => void; ma
 export interface Turn { signal: AbortSignal; say: (text: string) => void; setLanguage: (id: string) => void }
 export interface VoiceOptions {
   transport: Transport; stt: { encoding: 'linear16' | 'mulaw'; rate: 8000 | 16000 }; tts: { codec: TtsCodec; rate: number }
+  /** A personal agent's own voice, used in every language. */
+  speaker?: () => string | undefined
   language: string; replyLanguage: (text: string, stt?: string) => string
   onUtterance: (text: string, stt: string | undefined, turn: Turn) => Promise<void>
 }
@@ -55,7 +57,7 @@ export class VoiceSession {
     this.pending = true
     let open = true, buf = ''
     const s = this.tts = new TtsStream({
-      language: lang(languageId) ?? lang('en')!, ...this.o.tts,
+      language: withVoice(lang(languageId) ?? lang('en')!, this.o.speaker?.()), ...this.o.tts,
       onAudio: b => { if (n !== String(this.reply)) return; if (!this.speaking) { this.speaking = true; this.o.transport.event?.({ type: 'state', state: 'speaking' }) } this.o.transport.audio(b) },
       onDone: () => { if (n !== String(this.reply)) return; this.o.transport.mark(n); this.markTimer = setTimeout(() => this.played(n), 45_000) },
       onError: m => this.o.transport.event?.({ type: 'warning', message: m }),
