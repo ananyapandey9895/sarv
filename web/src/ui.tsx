@@ -1,26 +1,35 @@
-import { Briefcase, Building2, Car, GraduationCap, HeartPulse, Landmark, Map as MapIcon, Scale, Sparkles, Sprout, Wallet, X, type LucideIcon } from 'lucide-react'
+import { X } from 'lucide-react'
 import { createContext, Fragment, useContext, useEffect, useRef, type ReactNode } from 'react'
-import type { Agent, Call, Loc, Status, User } from './api'
-
-const ICONS: Record<string, LucideIcon> = { 'heart-pulse': HeartPulse, 'building-2': Building2, 'graduation-cap': GraduationCap, scale: Scale, wallet: Wallet, briefcase: Briefcase, map: MapIcon, landmark: Landmark, sprout: Sprout, car: Car, sparkles: Sparkles }
-export const AgentIcon = ({ agent, className = 'size-5' }: { agent?: Agent; className?: string }) => { const I = ICONS[agent?.icon ?? ''] ?? Sparkles; return <I className={className} aria-hidden /> }
-
-export const AgentTile = ({ agent, big }: { agent?: Agent; big?: boolean }) => <span className={`tile ${big ? 'size-11 rounded-lg' : 'size-8 rounded-md'}`}><AgentIcon agent={agent} className={big ? 'size-6' : 'size-4'} /></span>
+import { api, type Agent, type Call, type Loc, type Status, type User } from './api'
+import { pending } from './Chat'
 
 export interface App {
   status: Status; user: User; setUser: (u: User) => void; language: string; setLanguage: (l: string) => void
   location: Loc | null; setLocation: (l: Loc | null) => void; go: (path: string) => void; toast: (t: string, tone?: 'info' | 'error') => void
   calls: Record<string, Call>; onEvent: (f: (e: any) => void) => () => void; agent: (id?: string | null) => Agent | undefined; refreshList: () => void
+  /** Agents this person made, then shared ones they have used. */
+  agents: Agent[]; refreshAgents: () => Promise<void>
 }
 export const Ctx = createContext<App>(null!)
 export const useApp = () => useContext(Ctx)
+/** Starts a new chat, optionally with a first message, voice or a phone call. */
+export function useOpen() {
+  const app = useApp()
+  return async (agent: string, p: Omit<typeof pending, 'id'> = {}) => {
+    try {
+      const c = await api('POST', '/conversations', { agent, language: app.language })
+      if (app.location) await api('PATCH', `/conversations/${c.id}`, { location: { lat: app.location.lat, lon: app.location.lon } })
+      Object.assign(pending, { text: undefined, voice: undefined, call: undefined }, p, { id: c.id }); app.go('/c/' + c.id)
+    } catch (e) { app.toast((e as Error).message, 'error') }
+  }
+}
 
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
   return (
     <dialog ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) ref.current?.close() }} aria-label={title}
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl border border-line bg-raised p-0 text-ink shadow-pop backdrop:bg-sunk/80">
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-box bg-raised p-0 text-ink backdrop:bg-black/70">
       <div className="p-5">
         <div className="mb-3 flex items-start justify-between gap-3"><h2 className="pt-2 text-xl font-bold">{title}</h2><button className="btn-icon -mt-1 -mr-2" aria-label="Close" onClick={() => ref.current?.close()}><X className="size-5" /></button></div>
         {children}
@@ -43,7 +52,7 @@ export function Rich({ text }: { text: string }) {
   const lines = text.split('\n')
   for (let i = 0; i < lines.length;) {
     const l = lines[i]
-    if (/^\s*```/.test(l)) { const b: string[] = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) b.push(lines[i++]); i++; out.push(<pre key={i} className="overflow-x-auto rounded-lg bg-sunk p-3 font-mono text-sm">{b.join('\n')}</pre>); continue }
+    if (/^\s*```/.test(l)) { const b: string[] = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) b.push(lines[i++]); i++; out.push(<pre key={i} className="overflow-x-auto rounded-xl bg-sunk p-3 font-mono text-sm">{b.join('\n')}</pre>); continue }
     const kind = /^\s*[-*•]\s+/.test(l) ? 'ul' : /^\s*\d+[.)]\s+/.test(l) ? 'ol' : null
     if (kind) {
       const rx = kind === 'ul' ? /^\s*[-*•]\s+/ : /^\s*\d+[.)]\s+/, items: string[] = [], start = parseInt(l) || 1

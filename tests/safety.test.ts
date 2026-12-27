@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-process.env.RINGO_NO_DOTENV = '1'
+process.env.NO_DOTENV = '1'
 const s = await import('../server/orchestrator/safety.ts')
 const { twilioSignature } = await import('../server/telephony/providers.ts')
 const { normPhone } = await import('../server/tools/geo.ts')
