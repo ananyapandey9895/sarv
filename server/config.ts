@@ -9,6 +9,9 @@ export const config = {
   host: env('HOST', '127.0.0.1'),
   /** Public https origin, needed for phone webhooks. */
   publicUrl: env('PUBLIC_URL').replace(/\/$/, ''),
+  /** Where people open the app. Used in links sent by email. */
+  appUrl: (env('APP_URL') || env('PUBLIC_URL') || `http://localhost:${int('PORT', 8787)}`).replace(/\/$/, ''),
+  email: { key: env('RESEND_API_KEY'), from: env('EMAIL_FROM'), base: env('RESEND_BASE_URL', 'https://api.resend.com'), logLinks: env('RESET_LINK_LOG') === '1' || !env('PUBLIC_URL') && ['127.0.0.1', 'localhost'].includes(env('HOST', '127.0.0.1')) },
   databaseUrl: env('DATABASE_URL'),
   dataDir: env('DATA_DIR', './data/pg'),
   retentionDays: int('TRANSCRIPT_RETENTION_DAYS', 30),

@@ -178,9 +178,10 @@ registerTool({
     const known = await one<{ phone: string; name: string; source: string }>('select * from contacts where conversation_id=$1 and phone=$2', [c.conv.id, to])
     const said = await q<{ content: string }>(`select content from messages where conversation_id=$1 and role='user' order by seq desc limit 20`, [c.conv.id])
     const fromUser = [c.userText, ...said.map(m => m.content)].some(t => phonesIn(t).includes(phoneKey(to)))
-    if (!known && !fromUser) return { data: { error: 'That number did not come from a verified result or from the user, so it cannot be called. Look the business up first or ask the user for the number.' } }
+    const inFile = !known && !fromUser && (await q<{ content: string }>('select content from files where conversation_id=$1 and message_id is not null', [c.conv.id])).some(f => phonesIn(f.content).includes(phoneKey(to)))
+    if (!known && !fromUser && !inFile) return { data: { error: 'That number did not come from a verified result or from the user, so it cannot be called. Look the business up first or ask the user for the number.' } }
     if (a.mode === 'transfer' && !c.live?.canTransfer) return { data: { error: 'A transfer only works during a live phone call. Use ai_task or bridge.' } }
-    const call: CallRequest = { mode: a.mode, to, name: known?.name ?? a.name, purpose: a.purpose, share: a.share, source: known?.source ?? 'Number given by you', language: c.language }
+    const call: CallRequest = { mode: a.mode, to, name: known?.name ?? a.name, purpose: a.purpose, share: a.share, source: known?.source ?? (inFile ? 'Your file' : 'Number given by you'), language: c.language }
     const aid = id()
     await q(`update actions set status='replaced' where conversation_id=$1 and status='pending'`, [c.conv.id])
     await q(`insert into actions(id,user_id,conversation_id,payload,expires) values($1,$2,$3,$4,now() + interval '10 minutes')`, [aid, c.user.id, c.conv.id, JSON.stringify(call)])

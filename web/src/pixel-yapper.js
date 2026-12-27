@@ -4,9 +4,13 @@ const TONES = {
   leaf: ['#8cc63f', '#6faa3a', '#4c9440', '#0c5124'],
   pine: ['#6faa3a', '#2d8245', '#1f6c37', '#0c5124'],
   milk: ['#ffffff', '#e8eaed', '#c2c6ca', '#8b8b8b'],
+  mint: ['#d6f2df', '#9fd8b4', '#6fb78b', '#2f7a52'],
+  sand: ['#f7ecca', '#e3d09a', '#c2a96b', '#7d6a3a'],
+  gold: ['#f8e39a', '#e6be4a', '#bd9228', '#6e5210'],
+  slate: ['#c6d0cc', '#94a49e', '#6d7d76', '#37443e'],
 }
 const INK = '#0b1a10', W = '#ffffff', L = '#e8eaed', S = '#c2c6ca', G = '#8cc63f', F = '#1f6c37', P = '#0c5124'
-const SHAPES = { round: [11, 10, 2.3], tall: [9.5, 12, 2.4], boxy: [11, 9.5, 4.2], squat: [13.5, 8.5, 2.6] }
+const SHAPES = { round: [11, 10, 2.3], tall: [9.5, 12, 2.4], boxy: [11, 9.5, 4.2], squat: [13.5, 8.5, 2.6], wide: [12.5, 10.5, 3], egg: [10, 11, 2] }
 export const SIZE = 40
 export const OPTIONS = { shape: Object.keys(SHAPES), color: Object.keys(TONES), hat: ['band', 'bun', 'brim', 'nightcap', 'phones', 'grad', 'chef', 'tuft'] }
 export const CAST = {
@@ -30,7 +34,9 @@ function paint(look, pose) {
     }
   }
   const t = TONES[look.color], [rx, ry, n] = SHAPES[look.shape]
-  const { mouth = 0, eyes = 'open', step = 0, bob = 0, turn = 0, arms = 0, back = false } = pose
+  const { mouth: said = 0, eyes: posed = 'open', step = 0, bob = 0, turn = 0, arms = 0, back = false } = pose
+  // An agent's own features show while it is at rest. Blinking and talking win over them.
+  const mouth = said === 0 && look.mouth === 'grin' ? 2 : said === 0 && look.mouth === 'wide' ? 3 : said, eyes = posed === 'open' && ['happy', 'down'].includes(look.eyes) ? look.eyes : posed
   const cx = 19.5, cy = 36 - ry + bob, top = Math.round(cy - ry), side = Math.round(rx), dx = turn * 2
 
   // Feet
@@ -44,8 +50,10 @@ function paint(look, pose) {
     const ey = Math.round(cy - ry * .3), milk = look.color === 'milk'
     for (const s of [-1, 1]) {
       const x = Math.round(cx + s * 4.2 + dx - 2)
-      if (eyes === 'closed') art(x, ey, { k: INK }, ['.....', 'k...k', '.kkk.'])
+      if (look.eyes === 'wink' && s > 0 && eyes === 'open') art(x, ey, { k: INK }, ['.kkk.', 'k...k', '.....'])
+      else if (eyes === 'closed') art(x, ey, { k: INK }, ['.....', 'k...k', '.kkk.'])
       else if (eyes === 'happy') art(x, ey, { k: INK }, ['.kkk.', 'k...k', '.....'])
+      else if (look.eyes === 'dots') { box(x + 1, ey - 1, 3, 4, INK); set(x + 1, ey - 1, W) }
       else {
         art(x, ey - 2, { w: milk ? L : W, k: milk ? '#8b8b8b' : W }, ['.kkk.', 'kwwwk', 'kwwwk', 'kwwwk', '.kkk.'])
         const lx = x + 1 + (turn > 0 ? 1 : 0) + (turn < 0 ? 0 : s < 0 && !turn ? 1 : 0), ly = ey - 1 + (eyes === 'down' ? 1 : 0)
@@ -54,9 +62,13 @@ function paint(look, pose) {
         if (eyes === 'down') box(x, ey - 2, 5, 1, t[3])
       }
     }
+    if (look.eyes === 'glasses') { for (const s of [-1, 1]) art(Math.round(cx + s * 4.2 + dx - 3), ey - 3, { k: INK }, ['.kkkkk.', 'k.....k', 'k.....k', 'k.....k', 'k.....k', 'k.....k', '.kkkkk.']) }
     // Mouth: a yapper is mostly mouth, so it gets wide fast.
     const my = Math.round(cy + ry * .18), mx = Math.round(cx + dx)
     if (mouth < 0) art(mx - 4, my + 2, { k: INK }, ['..kkkk..', '.k....k.', 'k......k'])
+    else if (mouth === 0 && look.mouth === 'flat') box(mx - 3, my + 2, 6, 1, INK)
+    else if (mouth === 0 && look.mouth === 'oh') box(mx - 1, my + 1, 3, 3, INK)
+    else if (mouth === 0 && look.mouth === 'smirk') art(mx - 3, my + 1, { k: INK }, ['......k', '.....k.', 'kkkkk..'])
     else if (mouth === 0) art(mx - 4, my + 1, { k: INK }, ['k......k', '.k....k.', '..kkkk..'])
     else {
       const h = 2 + mouth * 2, w = look.shape === 'tall' ? 5 : 6
@@ -64,6 +76,13 @@ function paint(look, pose) {
         for (let i = -w + inset; i < w - inset; i++) set(mx + i, my + j, j === 0 ? W : j >= h - 2 && Math.abs(i + .5) < w - 2.5 && h > 4 ? (j === h - 2 ? G : F) : j === 1 && h > 4 ? S : '#0a130c') }
       box(mx - w - 1, my - 1, 1, 2, INK); box(mx + w, my - 1, 1, 2, INK)
     }
+  }
+
+  if (!back && look.extra) {
+    const ey = Math.round(cy - ry * .3), my = Math.round(cy + ry * .18), mx = Math.round(cx + dx)
+    if (look.extra === 'moustache') art(mx - 5, my - 1, { k: INK }, ['..kk.kk...', '.kkkkkkkk.', 'k........k'])
+    if (look.extra === 'cheeks') for (const s of [-1, 1]) box(Math.round(cx + s * 8 + dx - 1), my, 3, 2, '#f0a58f')
+    if (look.extra === 'bindi') box(mx - 1, ey - 5, 2, 2, '#c2272d')
   }
 
   // Hats sit on whatever head they get

@@ -11,6 +11,7 @@ create table if not exists users(
   id text primary key, email text unique, name text not null default 'Guest', pass_hash text, is_guest boolean not null default true,
   phone text unique, pin_hash text, prefs jsonb not null default '{}', created timestamptz not null default now());
 create table if not exists sessions(token_hash text primary key, user_id text not null references users(id) on delete cascade, expires timestamptz not null);
+create table if not exists resets(token_hash text primary key, user_id text not null references users(id) on delete cascade, created timestamptz not null default now(), expires timestamptz not null);
 create table if not exists conversations(
   id text primary key, user_id text not null references users(id) on delete cascade, agent_id text not null default 'auto', pinned boolean not null default false,
   title text not null default 'New conversation', language text not null default 'auto', location jsonb, created timestamptz not null default now(), updated timestamptz not null default now());
@@ -19,6 +20,9 @@ create table if not exists messages(
   id text primary key, seq bigserial, conversation_id text not null references conversations(id) on delete cascade, role text not null, agent_id text, channel text not null default 'web',
   content text not null, cards jsonb not null default '[]', feedback int, created timestamptz not null default now());
 create index if not exists msg_conv on messages(conversation_id, seq);
+create table if not exists files(
+  id text primary key, conversation_id text not null references conversations(id) on delete cascade, message_id text references messages(id) on delete cascade, name text not null, content text not null, cut boolean not null default false, created timestamptz not null default now());
+create index if not exists files_conv on files(conversation_id, created);
 create table if not exists contacts(
   conversation_id text not null references conversations(id) on delete cascade, phone text not null, name text not null, source text not null, primary key(conversation_id, phone));
 create table if not exists actions(
@@ -75,6 +79,7 @@ export const metric = (m: { user?: string; agent?: string; kind: string; name?: 
 /** Deletes old transcripts, expired sessions and stale guests. */
 export async function sweep() {
   await q('delete from sessions where expires < now()')
+  await q(`delete from resets where created < now() - interval '1 day'`)
   await q(`delete from conversations where updated < now() - make_interval(days => $1::int)`, [config.retentionDays])
   await q(`delete from calls where created < now() - make_interval(days => $1::int)`, [config.retentionDays])
   await q(`update actions set status='expired' where status='pending' and expires < now()`)

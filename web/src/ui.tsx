@@ -15,11 +15,11 @@ export const useApp = () => useContext(Ctx)
 /** Starts a new chat, optionally with a first message, voice or a phone call. */
 export function useOpen() {
   const app = useApp()
-  return async (agent: string, p: Omit<typeof pending, 'id'> = {}) => {
+  return async (agent: string, p: Omit<typeof pending, 'id'> = {}, into?: string) => {
     try {
-      const c = await api('POST', '/conversations', { agent, language: app.language })
+      const c = into ? { id: into } : await api('POST', '/conversations', { agent, language: app.language })
       if (app.location) await api('PATCH', `/conversations/${c.id}`, { location: { lat: app.location.lat, lon: app.location.lon } })
-      Object.assign(pending, { text: undefined, voice: undefined, call: undefined }, p, { id: c.id }); app.go('/c/' + c.id)
+      Object.assign(pending, { text: undefined, file: undefined, voice: undefined, call: undefined }, p, { id: c.id }); app.go('/c/' + c.id)
     } catch (e) { app.toast((e as Error).message, 'error') }
   }
 }
@@ -29,7 +29,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   useEffect(() => { ref.current?.showModal() }, [])
   return (
     <dialog ref={ref} onClose={onClose} onClick={e => { if (e.target === ref.current) ref.current?.close() }} aria-label={title}
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-box bg-raised p-0 text-ink backdrop:bg-black/70">
+      className="m-auto w-[min(28rem,calc(100%-2rem))] panel p-0 text-ink backdrop:bg-black/70">
       <div className="p-5">
         <div className="mb-3 flex items-start justify-between gap-3"><h2 className="pt-2 text-xl font-bold">{title}</h2><button className="btn-icon -mt-1 -mr-2" aria-label="Close" onClick={() => ref.current?.close()}><X className="size-5" /></button></div>
         {children}
@@ -43,7 +43,7 @@ const inline = (t: string): ReactNode[] => t.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\
   if (link) return <a key={i} href={link[2]} target="_blank" rel="noreferrer noopener" className="text-link underline">{link[1]}</a>
   if (/^https?:\/\//.test(p)) return <a key={i} href={p} target="_blank" rel="noreferrer noopener" className="break-all text-link underline">{p}</a>
   if (/^\*\*.+\*\*$/.test(p)) return <strong key={i}>{p.slice(2, -2)}</strong>
-  if (/^`.+`$/.test(p)) return <code key={i} className="rounded bg-sunk px-1 font-mono text-[0.9em]">{p.slice(1, -1)}</code>
+  if (/^`.+`$/.test(p)) return <code key={i} className="bg-sunk px-1 font-mono text-[0.9em]">{p.slice(1, -1)}</code>
   return <Fragment key={i}>{p}</Fragment>
 })
 /** Renders a small, safe subset of markdown as React elements. No HTML is ever injected. */
@@ -52,7 +52,7 @@ export function Rich({ text }: { text: string }) {
   const lines = text.split('\n')
   for (let i = 0; i < lines.length;) {
     const l = lines[i]
-    if (/^\s*```/.test(l)) { const b: string[] = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) b.push(lines[i++]); i++; out.push(<pre key={i} className="overflow-x-auto rounded-xl bg-sunk p-3 font-mono text-sm">{b.join('\n')}</pre>); continue }
+    if (/^\s*```/.test(l)) { const b: string[] = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) b.push(lines[i++]); i++; out.push(<pre key={i} className="overflow-x-auto bg-sunk p-3 font-mono text-sm">{b.join('\n')}</pre>); continue }
     const kind = /^\s*[-*•]\s+/.test(l) ? 'ul' : /^\s*\d+[.)]\s+/.test(l) ? 'ol' : null
     if (kind) {
       const rx = kind === 'ul' ? /^\s*[-*•]\s+/ : /^\s*\d+[.)]\s+/, items: string[] = [], start = parseInt(l) || 1

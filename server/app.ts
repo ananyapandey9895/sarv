@@ -29,7 +29,7 @@ export async function buildApp(dbDir?: string) {
   await app.register(multipart, { limits: { fileSize: 5_000_000, files: 1 } })
   await app.register(rateLimit, { max: 300, timeWindow: '1 minute', allowList: r => !r.url.startsWith('/api/'),
     // Per session, so people sharing one Wi-Fi address don't share a limit. Sign-in stays per address to slow password guessing.
-    keyGenerator: r => { const c = r.cookies[COOKIE]; return c && !/^\/api\/(login|register|session)/.test(r.url) ? sha(c) : r.ip } })
+    keyGenerator: r => { const c = r.cookies[COOKIE]; return c && !/^\/api\/(login|register|session|forgot|reset)/.test(r.url) ? sha(c) : r.ip } })
   const sameOrigin = (origin?: string, host?: string) => { if (!origin) return true; try { return new URL(origin).host === host || origin === config.publicUrl || (!config.publicUrl && /^http:\/\/localhost:5173$/.test(origin)) } catch { return false } }
   app.addHook('onRequest', async (r, rep) => {
     rep.header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin').header('x-frame-options', 'DENY').header('permissions-policy', 'microphone=(self), geolocation=(self), camera=()')

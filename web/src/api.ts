@@ -5,7 +5,7 @@ export interface User { id: string; email: string | null; name: string; isGuest:
 export interface Status {
   agents: Agent[]; languages: { id: string; label: string; native: string }[]; retentionDays: number
   helplines: { topic: string; name: string; phone: string; note: string }[]
-  services: { sarvam: boolean; googlePlaces: boolean; webSearch: boolean; jobs: boolean; mandi: boolean; whatsapp: string | null }
+  services: { sarvam: boolean; googlePlaces: boolean; webSearch: boolean; jobs: boolean; mandi: boolean; whatsapp: string | null; passwordReset: 'email' | 'log' | null }
   telephony: { provider: string; number: string; can: { bridge: boolean; transfer: boolean } } | { provider: null; missing: string[] }
 }
 export type Card = { type: string; [k: string]: any }
@@ -22,8 +22,9 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   if (!r.ok) throw new Error(j.error ?? 'Something went wrong. Please try again.')
   return j
 }
-export async function stream(conv: string, text: string, onEvent: (e: any) => void, signal: AbortSignal) {
-  const r = await fetch(`/api/conversations/${conv}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal })
+export interface Added { id: string; name: string; cut: boolean }
+export async function stream(conv: string, text: string, file: string | undefined, onEvent: (e: any) => void, signal: AbortSignal) {
+  const r = await fetch(`/api/conversations/${conv}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, file }), signal })
   if (!r.ok || !r.body) throw new Error((await r.json().catch(() => ({}))).error ?? 'The message could not be sent.')
   const reader = r.body.pipeThrough(new TextDecoderStream()).getReader()
   let buf = ''
