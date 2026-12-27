@@ -3,6 +3,8 @@ export interface AgentDef {
   /** Shown under the composer for regulated topics. */
   notice?: string
   tools: string[]; keywords: RegExp; instructions: string; voiceIntro: string
+  /** Set on agents people make themselves. */
+  custom?: { tone: string; voice: string | null; callsYou: string | null }
 }
 const agents = new Map<string, AgentDef>()
 /** Adding an agent takes one registerAgent call. The router, API and interface read from here. */

@@ -15,6 +15,7 @@ export type Card =
   | { type: 'mandi'; rows: { market: string; commodity: string; variety: string; min: number; max: number; modal: number; date: string }[]; source: string }
   | { type: 'reminder'; id: string; text: string; due: string }
   | { type: 'action'; id: string; call: CallRequest }
+  | { type: 'memory'; id: string; text: string }
 export type CallMode = 'ai_task' | 'bridge' | 'transfer'
 export interface CallRequest { mode: CallMode; to: string; name: string; purpose: string; share: string[]; source: string; language: string }
 export interface Conversation { id: string; user_id: string; agent_id: string; pinned: boolean; title: string; language: string; location: Loc | null; updated: string }

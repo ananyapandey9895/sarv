@@ -1,7 +1,8 @@
-/* Hallmark · v2.0.0 · shape: app screen · theme: custom (deep green on white) · genre: modern-minimal · signature: the call booth panel · deal: declined, none suited an emergency tool */
-/* critique: accent reserved for talking and calling; red reserved for emergencies; one type family across ten scripts */
+/* Turf Tank design system: Medium Black leads, green for actions and faces, Roboto Condensed capitals for titles, 20px corners, flat. Red is only for emergencies and errors. */
 @import 'tailwindcss';
-@import '@fontsource-variable/anek-latin';
+@import '@fontsource-variable/roboto';
+@import '@fontsource-variable/roboto-condensed';
+@import '@fontsource/delicious-handrawn';
 @import '@fontsource-variable/anek-devanagari';
 @import '@fontsource-variable/anek-bangla';
 @import '@fontsource-variable/anek-tamil';
@@ -15,52 +16,58 @@
 
 :root {
   color-scheme: light;
-  --paper: #ffffff; --raised: #ffffff; --sunk: #f3f7f5; --line: #dfe7e3; --line-strong: #82918b;
-  --ink: #12211c; --muted: #51615b;
-  --booth: #0b6b55; --booth-deep: #085443; --on-booth: #ffffff; --soft: #e2f2ec; --on-soft: #085443; --hero: #0a4f40; --on-hero: #ffffff; --link: #0b6b55;
-  --alert: #c2272d; --alert-soft: #fdeeee; --on-alert: #ffffff; --good: #0b6b55;
-  --shadow: 0 1px 2px rgb(18 33 28 / 0.06), 0 10px 28px rgb(18 33 28 / 0.1);
-  --face: 'Anek Latin Variable', 'Anek Devanagari Variable', 'Anek Bangla Variable', 'Anek Tamil Variable', 'Anek Telugu Variable', 'Anek Kannada Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable', 'Anek Gurmukhi Variable', system-ui, sans-serif;
+  --paper: #ffffff; --raised: #f3f4f5; --sunk: #e8eaed; --line: #d9dbde; --line-strong: #8b8b8b;
+  --ink: #1b1b1b; --muted: #5c5c5c;
+  --booth: #8cc63f; --booth-deep: #7db332; --on-booth: #1b1b1b; --soft: #e8eaed; --on-soft: #1b1b1b; --hero: #1b1b1b; --on-hero: #ffffff; --link: #1b1b1b;
+  --alert: #c2272d; --alert-soft: #fdeeee; --on-alert: #ffffff; --good: #1f6c37;
+  --face: 'Roboto Variable', 'Anek Devanagari Variable', 'Anek Bangla Variable', 'Anek Tamil Variable', 'Anek Telugu Variable', 'Anek Kannada Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable', 'Anek Gurmukhi Variable', system-ui, sans-serif;
+  --title: 'Roboto Condensed Variable', var(--face);
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #111917; --raised: #192421; --sunk: #16201d; --line: #2c3a36; --line-strong: #74867f;
-  --ink: #edf4f1; --muted: #a8b8b2;
-  --booth: #45cfa3; --booth-deep: #6bdcb8; --on-booth: #06231b; --soft: #1d3a32; --on-soft: #8fe6c8; --hero: #0c4639; --on-hero: #ffffff; --link: #6bdcb8;
-  --alert: #ff8d8d; --alert-soft: #3d2022; --on-alert: #2b0a0c; --good: #6bdcb8;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 28px rgb(0 0 0 / 0.35);
+  --paper: #1b1b1b; --raised: #323232; --sunk: #272727; --line: #424242; --line-strong: #8b8b8b;
+  --ink: #ffffff; --muted: #c6c8cb;
+  --booth-deep: #9fd455; --soft: #424242; --on-soft: #ffffff; --hero: #272727; --link: #8cc63f;
+  --alert: #ff8d8d; --alert-soft: #3d2022; --on-alert: #2b0a0c; --good: #8cc63f;
 }
 @theme inline {
   --color-paper: var(--paper); --color-raised: var(--raised); --color-sunk: var(--sunk); --color-line: var(--line); --color-line-strong: var(--line-strong);
-  --color-ink: var(--ink); --color-muted: var(--muted); --color-booth: var(--booth); --color-soft: var(--soft); --color-on-soft: var(--on-soft); --color-hero: var(--hero); --color-on-hero: var(--on-hero); --color-booth-deep: var(--booth-deep); --color-on-booth: var(--on-booth); --color-link: var(--link);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-booth: var(--booth); --color-soft: var(--soft); --color-on-soft: var(--on-soft); --color-hero: var(--hero); --color-on-hero: var(--on-hero); --color-booth-deep: var(--booth-deep); --color-on-booth: var(--on-booth); --color-highlight: #e8eaed; --color-link: var(--link);
   --color-alert: var(--alert); --color-alert-soft: var(--alert-soft); --color-on-alert: var(--on-alert); --color-good: var(--good);
-  --font-sans: var(--face); --font-mono: var(--mono); --shadow-pop: var(--shadow);
+  --font-sans: var(--face); --font-title: var(--title); --font-note: 'Delicious Handrawn', var(--face); --font-mono: var(--mono); --radius-box: 20px;
 }
 @layer base {
   html, body { overflow-x: clip; height: 100%; }
   body { background: var(--paper); color: var(--ink); font-family: var(--face); font-size: 1rem; line-height: 1.55; -webkit-text-size-adjust: 100%; }
   #root { height: 100%; }
   h1, h2, h3 { line-height: 1.2; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+  h1, h2 { font-family: var(--title); text-transform: uppercase; letter-spacing: -0.02em; line-height: 1; }
   button, summary, a, label[for] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
   ::placeholder { color: var(--muted); opacity: 1; }
 }
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold whitespace-nowrap transition-colors duration-150 active:translate-y-px disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.98] disabled:opacity-50;
 }
 @layer components {
   .btn-booth { @apply btn bg-booth text-on-booth hover:bg-booth-deep; }
-  .btn-line { @apply btn border border-line-strong bg-raised text-ink hover:bg-sunk; }
+  .btn-line { @apply btn bg-soft text-ink hover:bg-line; }
   .btn-alert { @apply btn bg-alert text-on-alert hover:opacity-90; }
-  .btn-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-ink transition-colors duration-150 hover:bg-sunk disabled:opacity-40; }
-  .tile { @apply inline-grid shrink-0 place-items-center bg-soft text-on-soft; }
-  .btn-soft { @apply btn bg-soft text-on-soft hover:bg-booth hover:text-on-booth; }
-  .field { @apply min-h-11 w-full rounded-lg border border-line-strong bg-raised px-3 text-ink; }
-  .panel { @apply rounded-xl border border-line bg-raised; }
+  .btn-icon { @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors duration-150 hover:bg-sunk disabled:opacity-40; }
+  .field { @apply min-h-11 w-full rounded-xl border border-line-strong bg-paper px-3 text-ink; }
+  .panel { @apply rounded-box bg-raised; }
 }
 @keyframes breathe { 50% { opacity: 0.45; } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes talk { 50% { transform: scaleY(0.45); } }
+@keyframes arrive { from { transform: scale(0.96); } }
+.face .ln { stroke-linecap: round; stroke-linejoin: round; }
+.face .look { transform: translate(var(--lx, 0), var(--ly, 0)); transition: transform 150ms cubic-bezier(0.2, 0, 0, 1); }
+.face .blink { transform-origin: 50px 54px; animation: blink 5s infinite; }
+.face .talk { transform-origin: 50px 70px; animation: talk 280ms ease-in-out infinite; }
+.arrive { animation: arrive 400ms cubic-bezier(0.2, 0, 0, 1); }
 .breathe { animation: breathe 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

@@ -1,4 +1,4 @@
-import { BellPlus, Check, ExternalLink, MapPin, Navigation, Phone, PhoneCall, PhoneForwarded, X } from 'lucide-react'
+import { BellPlus, Brain, Check, ExternalLink, MapPin, Navigation, Phone, PhoneCall, PhoneForwarded, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { api, prettyPhone, rupees, type Card } from './api'
 import { CALL_STATUS, useApp } from './ui'
@@ -50,7 +50,7 @@ function Quiz({ c }: { c: Card }) {
         <fieldset key={i} className="grid gap-2"><legend className="mb-2 font-semibold">{i + 1}. {q.q}</legend>
           {q.options.map((o: string, n: number) => {
             const picked = a[i] === n, show = a[i] != null, ok = n === q.answer
-            return <button key={n} disabled={show} onClick={() => setA({ ...a, [i]: n })} className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left ${show && ok ? 'border-good font-semibold text-good' : show && picked ? 'border-alert text-alert' : 'border-line-strong'} ${show ? '' : 'hover:bg-sunk'}`}>{o}{show && ok && <Check className="size-5 shrink-0" aria-label="Correct answer" />}{show && picked && !ok && <X className="size-5 shrink-0" aria-label="Your answer, incorrect" />}</button>
+            return <button key={n} disabled={show} onClick={() => setA({ ...a, [i]: n })} className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left ${show && ok ? 'border-good font-semibold text-good' : show && picked ? 'border-alert text-alert' : 'border-line-strong bg-paper'} ${show ? '' : 'hover:bg-sunk'}`}>{o}{show && ok && <Check className="size-5 shrink-0" aria-label="Correct answer" />}{show && picked && !ok && <X className="size-5 shrink-0" aria-label="Your answer, incorrect" />}</button>
           })}
           {a[i] != null && <p className="text-muted" role="status">{q.why}</p>}
         </fieldset>))}
@@ -69,7 +69,7 @@ function Action({ c, status }: { c: Card; status?: string }) {
     try { const r = await api('POST', `/actions/${c.id}/approve`); setS('approved'); setCallId(r.call?.id); toast(r.message) } catch (e) { toast((e as Error).message, 'error') } finally { setBusy(false) }
   }
   return (
-    <section className="grid gap-3 rounded-xl border-2 border-booth bg-raised p-4" aria-label="Call request">
+    <section className="grid gap-3 rounded-box border-2 border-booth bg-raised p-4" aria-label="Call request">
       <h3 className="flex items-center gap-2 text-lg font-bold"><PhoneCall className="size-5" aria-hidden />Call {k.name}?</h3>
       <p>{what}</p>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
@@ -86,8 +86,12 @@ function Action({ c, status }: { c: Card; status?: string }) {
     </section>
   )
 }
-const ics = (c: Card) => { const f = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, ''), s = new Date(c.due); return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ringo//EN', 'BEGIN:VEVENT', `UID:${c.id}@ringo`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s)}`, `DTEND:${f(new Date(+s + 18e5))}`, `SUMMARY:${String(c.text).replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')) }
+const ics = (c: Card) => { const f = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, ''), s = new Date(c.due); return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Khudka//EN', 'BEGIN:VEVENT', `UID:${c.id}@khudka`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s)}`, `DTEND:${f(new Date(+s + 18e5))}`, `SUMMARY:${String(c.text).replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')) }
 
+function Remembered({ c }: { c: Card }) {
+  const { toast } = useApp(), [gone, setGone] = useState(false)
+  return <p className="flex flex-wrap items-center gap-x-3 text-muted"><Brain className="size-5 text-link" aria-hidden /><span>{gone ? 'Forgotten' : 'Will remember'}: <strong className="text-ink">{c.text}</strong></span>{!gone && <button className="min-h-11 font-semibold text-link underline" onClick={() => api('DELETE', '/memories/' + c.id).then(() => setGone(true), e => toast(e.message, 'error'))}>Forget it</button>}</p>
+}
 function One({ c, ask, actions }: { c: Card; ask?: (t: string) => void; actions: Record<string, string> }) {
   switch (c.type) {
     case 'place': return <Place c={c} ask={ask} />
@@ -101,6 +105,7 @@ function One({ c, ask, actions }: { c: Card; ask?: (t: string) => void; actions:
     case 'budget': return <section className="panel p-4"><h3 className="mb-2 text-lg font-bold">Monthly budget on {rupees(c.income)}</h3><table className="w-full tabular-nums"><tbody>{c.rows.map((r: any) => <tr key={r.label} className="border-b border-line"><th scope="row" className="py-2 text-left font-normal">{r.label}</th><td className="text-right">{rupees(r.amount)}</td><td className="w-14 text-right text-muted">{Math.round(r.amount / c.income * 100)}%</td></tr>)}<tr><th scope="row" className="py-2 text-left">{c.left < 0 ? 'Over by' : 'Left over'}</th><td className={`text-right font-bold ${c.left < 0 ? 'text-alert' : ''}`}>{rupees(Math.abs(c.left))}</td><td /></tr></tbody></table></section>
     case 'mandi': return <section className="panel overflow-x-auto p-4"><h3 className="mb-2 text-lg font-bold">Mandi prices, ₹ per quintal</h3><table className="w-full tabular-nums"><thead><tr className="border-b border-line-strong text-left"><th className="py-2 pr-3">Market</th><th className="pr-3">Variety</th><th className="pr-3 text-right">Range</th><th className="text-right">Usual</th></tr></thead><tbody>{c.rows.map((r: any, i: number) => <tr key={i} className="border-b border-line"><td className="py-2 pr-3">{r.market}<span className="block text-sm text-muted">{r.date}</span></td><td className="pr-3">{r.variety}</td><td className="pr-3 text-right">{r.min} to {r.max}</td><td className="text-right font-bold">{r.modal}</td></tr>)}</tbody></table><Src>{c.source}</Src></section>
     case 'reminder': return <section className="panel flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-bold">{c.text}</p><p>{new Date(c.due).toLocaleString('en-IN', { dateStyle: 'full', timeStyle: 'short' })}</p></div><a className="btn-line" href={ics(c)} download="reminder.ics"><BellPlus className="size-4" aria-hidden />Add to calendar</a></section>
+    case 'memory': return <Remembered c={c} />
     default: return null
   }
 }
