@@ -1,18 +1,32 @@
-<h1><img src="web/public/icon.svg" width="34" alt=""> Ringo</h1>
+<h1><img src="web/public/icon.svg" width="34" alt=""> Khudka <sub>खुदका</sub></h1>
 
-**Whatever the problem, there's an agent you can talk to.** Ringo gives people in India 11 specialist AI agents they can chat with, talk to in the browser, call on the phone or message on WhatsApp, in their own language. With your permission, an agent can also make the phone call for you.
+**Make an AI agent of your own.** Say who you need in one sentence, typed or spoken, in your own language. Khudka gives them a name, a face, a voice and a memory of you. The name means "your own" in Hindi.
 
 Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Open Initiative Track.
 
-## Why it's different
+## Make an agent in a minute
 
-- **It takes the next step.** Ask for a hospital and you get real places nearby. Tap "Call for me" and an AI caller rings them, asks your question and sends you a summary.
-- **One conversation, any channel.** Start on the web, then phone in and key in your PIN. The agent carries on where you left off.
+1. **Say who you need.** "My dadi, teaching me her recipes in Hinglish."
+2. **Make it yours.** Say what to change ("funnier, and more Hinglish"), or set the face, personality, voice, skills and what it calls you.
+3. **Talk to it.** Chat, speak in the browser or have it ring your phone.
+
+## What makes it personal
+
+- **A face of its own.** Faces are drawn from more than 50,000 combinations. They blink, look at your cursor and move their mouth while they talk.
+- **It remembers you.** Tell it you're vegetarian once. You can see everything it knows and make it forget any of it. Memory is private to you and that agent.
+- **It messages you first.** Choose a time and it checks in, using what it remembers. If your number is verified, it can ring you too.
+- **Your agents work together.** Type `@name` to bring one into a chat, or `@everyone` to hear three answer the same question.
+- **Share it.** Send a link so anyone can meet your agent or make their own version. Your chats, its memory of you and your nickname are never shared. Its instructions can be copied.
+
+## What it won't do
+
 - **It doesn't make up contacts.** Any phone number that didn't come from a real source, or from you, is removed from the answer.
-- **You approve every call.** The approval card shows who will be called, why, and exactly which details will be shared.
-- **It speaks your language.** English, Hindi, Hinglish, Tamil, Telugu, Bengali, Marathi, Kannada, Malayalam, Gujarati and Punjabi. You can interrupt it mid-sentence.
+- **It never calls a business without asking.** The approval card shows who will be called, why, and exactly which details will be shared.
+- **It never pretends to be human.** These rules apply to every agent, whatever its instructions say.
 
-## Meet the agents
+It works in English, Hindi, Hinglish, Tamil, Telugu, Bengali, Marathi, Kannada, Malayalam, Gujarati and Punjabi.
+
+## Ready-made agents
 
 | Agent | Ask it |
 |---|---|
@@ -28,13 +42,13 @@ Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Op
 | Automobile & Roadside | "My car won't start" |
 | Daily Life | "Remind me to pay rent on the 1st at 10 am" |
 
-You don't have to choose one. Just ask, and Ringo picks the agent, or uses two together when a request needs both.
+You don't have to choose one. Just ask, and Khudka picks the agent, or uses two together when a request needs both.
 
 ## In an emergency
 
 Describe an emergency and the 112 and 108 buttons appear at once, with first steps and nearby hospitals. This part uses fixed rules, not the AI model, so it works even when the model is unavailable.
 
-The buttons open your own phone's dialler, because internet calling services such as Twilio don't carry emergency calls in India. Ringo can't send an ambulance and never says that one is coming.
+The buttons open your own phone's dialler, because internet calling services such as Twilio don't carry emergency calls in India. Khudka can't send an ambulance and never says that one is coming.
 
 ## Quick start
 
@@ -63,11 +77,11 @@ Open http://localhost:8787. `npm run doctor` makes one small real request to eac
 npm run demo
 ```
 
-Open http://localhost:8788. This is the real app on made-up data: scripted answers, invented places and a pretend phone line. It ignores `.env`, never places a real call and forgets everything when it stops. Try "Find a hospital near me", "My car won't start" or "EMI on ₹30 lakh at 8.5% for 20 years". Create an account with any email to try "Call for me".
+Open http://localhost:8788. This is the real app on made-up data: scripted answers, invented places and a pretend phone line. It ignores `.env`, never places a real call and forgets everything when it stops. Make an agent from one of the ideas on the home page, tell it "I love filter coffee", then ask what it knows about you. For the ready-made agents, try "Find a hospital near me", "My car won't start" or "EMI on ₹30 lakh at 8.5% for 20 years". Create an account with any email to try "Call for me".
 
 ### Optional services
 
-Ringo runs without these. When a live source is missing, the agent says so instead of guessing.
+Khudka runs without these. When a live source is missing, the agent says so instead of guessing.
 
 | Service | Adds | Settings in `.env` |
 |---|---|---|
@@ -146,11 +160,13 @@ flowchart LR
 | `server/tools` | Places, property, jobs, weather, reminders, call requests |
 | `server/sarvam` | Chat, speech and translation |
 | `server/voice`, `server/telephony` | Live voice and phone calls |
+| `server/agents/custom.ts` | Agents people make: creation, memory, sharing and check-ins |
+| `shared` | The name, faces, skills and personalities, used by the server and the interface |
 | `web/src` | The interface |
 | `demo` | Demo mode and its made-up data |
 | `tests` | Test scenarios and stand-in services |
 
-**Adding an agent** takes one `registerAgent({ ... })` call in `server/agents/definitions.ts`. It then shows up in the router and the interface.
+**Adding a ready-made agent** takes one `registerAgent({ ... })` call in `server/agents/definitions.ts`. It then shows up in the router and the interface.
 
 ## Safety and privacy
 

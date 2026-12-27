@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-if (!process.env.RINGO_NO_DOTENV && existsSync('.env')) process.loadEnvFile('.env')
+if (!process.env.NO_DOTENV && existsSync('.env')) process.loadEnvFile('.env')
 
 const env = (k: string, d = '') => (process.env[k] ?? '').trim() || d
 const int = (k: string, d: number) => { const n = Number(env(k)); return Number.isFinite(n) && env(k) ? n : d }
@@ -38,4 +38,4 @@ export const config = {
   },
   limits: { callsPerDay: int('MAX_CALLS_PER_DAY', 10), callSeconds: int('MAX_CALL_SECONDS', 600), turnsPerMinute: int('MAX_TURNS_PER_MINUTE', 20) },
 }
-export const USER_AGENT = 'ringo-prototype/0.1'
+export const USER_AGENT = 'khudka-prototype/0.1'

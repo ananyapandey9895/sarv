@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { BRAND } from '../../shared/brand.ts'
+import { addMemory, isCustom } from '../agents/custom.ts'
 import { allAgents, getAgent } from '../agents/registry.ts'
 import { id, metric, one, q } from '../db.ts'
 import { errText, log } from '../log.ts'
@@ -154,7 +156,7 @@ registerTool({
   },
 })
 registerTool({
-  name: 'create_reminder', description: 'Save a reminder. It appears in the Ringo web app and can be added to a calendar.',
+  name: 'create_reminder', description: `Save a reminder. It appears in the ${BRAND} web app and can be added to a calendar.`,
   schema: z.object({ text: z.string().min(2).max(200), due: z.string().describe('ISO 8601 with offset, e.g. 2027-01-05T10:00:00+05:30') }),
   run: async (a, c) => {
     const due = new Date(a.due)
@@ -189,4 +191,17 @@ registerTool({
   name: 'handoff_to_agent', description: 'Hand the conversation to a better-suited specialist, who answers the user’s message next.',
   schema: z.object({ agent: z.string(), reason: z.string().max(200) }),
   run: async a => getAgent(a.agent) ? { data: { ok: true }, handoff: a.agent } : { data: { error: `Unknown agent. Use one of: ${allAgents().map(x => x.id).join(', ')}` } },
+})
+registerTool({
+  name: 'remember', description: 'Save one lasting fact the user told you about themselves, so you know it in every later chat. Never save passwords, card or ID numbers, or anything they did not say.',
+  schema: z.object({ fact: z.string().trim().min(3).max(200).describe('A short sentence about the user, e.g. "Is vegetarian" or "Exam is on 12 March 2027"') }),
+  run: async (a, c) => {
+    if (!isCustom(c.agentId)) return { data: { error: 'This agent has no memory.' } }
+    const m = await addMemory(c.agentId, c.user.id, a.fact)
+    return { data: { saved: m.text, note: 'The user can see this was saved. Carry on naturally.' }, cards: [{ type: 'memory', id: m.id, text: m.text }] }
+  },
+})
+registerTool({
+  name: 'forget', description: 'Delete a remembered fact by its id.', schema: z.object({ id: z.string().max(20) }),
+  run: async (a, c) => ({ data: { deleted: !!await one('delete from memories where id=$1 and agent_id=$2 and user_id=$3 returning id', [a.id, c.agentId, c.user.id]) } }),
 })
