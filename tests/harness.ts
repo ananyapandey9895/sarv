@@ -51,7 +51,7 @@ export const fakeUrl = `http://127.0.0.1:${(fake.address() as AddressInfo).port}
 
 Object.assign(process.env, {
   NO_DOTENV: '1', LOG_SILENT: '1', SARVAM_API_KEY: 'test-key', SARVAM_BASE_URL: fakeUrl, TWILIO_BASE_URL: fakeUrl, EXOTEL_BASE_URL: fakeUrl,
-  OVERPASS_URLS: fakeUrl + '/overpass', NOMINATIM_URL: fakeUrl + '/nominatim', PUBLIC_URL: 'http://khudka.test', TELEPHONY_PROVIDER: process.env.TELEPHONY_PROVIDER ?? 'twilio',
+  OVERPASS_URLS: fakeUrl + '/overpass', NOMINATIM_URL: fakeUrl + '/nominatim', PUBLIC_URL: 'http://yapper.test', TELEPHONY_PROVIDER: process.env.TELEPHONY_PROVIDER ?? 'twilio',
   TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'secret', TWILIO_PHONE_NUMBER: '+15005550006', TWILIO_WHATSAPP_NUMBER: '+15005550007',
   EXOTEL_ACCOUNT_SID: 'ex', EXOTEL_API_KEY: 'k', EXOTEL_API_TOKEN: 't', EXOTEL_PHONE_NUMBER: '08012345678', EXOTEL_STREAM_SECRET: 'a-long-stream-secret', MAX_TURNS_PER_MINUTE: '200', GOOGLE_PLACES_API_KEY: '', TAVILY_API_KEY: '',
 })

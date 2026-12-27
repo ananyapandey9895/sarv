@@ -1,48 +1,23 @@
 import { AudioLines, MessageSquare, Phone, Trash2 } from 'lucide-react'
+import { Landing } from './Landing'
 import { useEffect, useState } from 'react'
 import { faceFrom } from '../../shared/agent.ts'
 import { BRAND } from '../../shared/brand.ts'
 import { api, prettyPhone, type Call } from './api'
 import { Composer } from './Composer'
-import { AgentFace, FaceArt } from './Face'
+import { AgentFace } from './Face'
+import { PixelYapper } from './PixelYapper'
 import { LanguagePicker, LocationPicker } from './Pickers'
 import { studio } from './Studio'
 import { CALL_STATUS, useApp, useOpen } from './ui'
 
-const IDEAS = ['A gym buddy who won’t let me skip', 'My dadi, teaching me her recipes in Hinglish', 'Someone to quiz me for UPSC every night', 'A trip planner for broke weekends from Delhi', 'A calm friend for when I overthink']
-export function Home() {
-  const app = useApp(), open = useOpen(), { status, agents } = app, [mode, setMode] = useState<'make' | 'ask'>('make'), [text, setText] = useState(''), [n, setN] = useState(0)
-  // With nothing typed, the face cycles through the ideas. Once typing starts, every letter changes it.
-  useEffect(() => { if (text || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = setInterval(() => setN(x => (x + 1) % IDEAS.length), 2600); return () => clearInterval(t) }, [!text])
-  const make = (idea: string) => { studio.idea = idea; app.go('/new') }
-  const tab = (m: typeof mode, label: string) => <button aria-pressed={mode === m} onClick={() => setMode(m)} className={`btn min-h-11 px-4 max-sm:px-3 max-sm:text-sm ${mode === m ? 'bg-on-hero text-hero' : 'text-on-hero hover:bg-white/10'}`}>{label}</button>
-  return (
-    <div className="h-full overflow-y-auto"><div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-6">
-      <section className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-box bg-hero text-on-hero xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="grid grid-cols-[minmax(0,1fr)] content-center gap-5 p-6 sm:p-10">
-          <FaceArt face={faceFrom(text.trim() || IDEAS[n])} look className="size-28 rounded-box xl:hidden" />
-          <h1 className="text-5xl font-bold sm:text-7xl">Make an agent of your own</h1>
-          <p className="max-w-xl text-lg text-highlight">Say who you need. It gets a name, a face, a voice and a memory of you.</p>
-          <div className="flex w-fit max-w-full rounded-full bg-white/10">{tab('make', 'Make an agent')}{tab('ask', 'Just ask something')}</div>
-          <div className="text-ink">{mode === 'make' ? <Composer key="make" onText={setText} onSend={make} sendLabel="Make it" language={app.language} placeholder={IDEAS[n]} /> : <Composer key="ask" onText={setText} onSend={t => open('auto', { text: t })} onVoice={() => open('auto', { voice: true })} language={app.language} placeholder="Find a hospital near me" />}</div>
-          {mode === 'make' ? <div className="flex flex-wrap gap-2">{IDEAS.map(i => <button key={i} className="btn h-auto bg-white/10 px-4 py-2 text-left font-normal whitespace-normal text-on-hero hover:bg-white/20" onClick={() => make(i)}>{i}</button>)}</div>
-            : <div className="flex flex-wrap gap-2 text-ink"><LanguagePicker value={app.language} onChange={app.setLanguage} /><LocationPicker value={app.location} onChange={app.setLocation} />{status.telephony.provider && <a className="btn-line tabular-nums" href={`tel:${status.telephony.number}`}><Phone className="size-4" aria-hidden />{prettyPhone(status.telephony.number)}</a>}</div>}
-          {!status.services.sarvam && <p role="alert">Agents can’t answer yet. Add <code className="font-mono">SARVAM_API_KEY</code> to the server’s <code className="font-mono">.env</code> file and restart it.</p>}
-        </div>
-        <FaceArt face={faceFrom(text.trim() || IDEAS[n])} look className="h-full min-h-64 w-full max-xl:hidden" />
-      </section>
-      {agents.length > 0 && <section className="grid gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-3xl font-bold">Your agents</h2>{agents.filter(a => a.mine).length > 1 && <p className="text-muted">Type @everyone in a chat to hear from three of them at once.</p>}</div>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{agents.map(a => <li key={a.id} className="panel grid content-between gap-4 p-5">
-          <a href={'/a/' + a.id} onClick={e => { e.preventDefault(); app.go('/a/' + a.id) }} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-xl"><AgentFace agent={a} size="lg" /><span><strong className="block font-title text-2xl leading-none tracking-tight uppercase">{a.name}</strong><span className="mt-1 line-clamp-2 block text-muted">{a.description}</span></span></a>
-          <div className="flex flex-wrap items-center gap-2"><button className="btn-booth" onClick={() => open(a.id)} aria-label={`Chat with ${a.name}`}><MessageSquare className="size-4" aria-hidden />Chat</button><button className="btn-line" onClick={() => open(a.id, { voice: true })} aria-label={`Talk to ${a.name}`}><AudioLines className="size-4" aria-hidden />Talk</button>{!a.mine && <span className="text-sm text-muted">Shared with you</span>}</div>
-        </li>)}</ul>
-      </section>}
-      <section className="grid gap-4"><h2 className="text-3xl font-bold">Ready when you are</h2><p className="max-w-2xl text-muted">Specialists for everyday needs. Ask in your own language and the right one answers.</p>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{status.agents.map(a => <li key={a.id}><button className="flex h-full w-full items-center gap-4 rounded-box bg-raised p-4 text-left hover:bg-line" onClick={() => open(a.id)} aria-label={`Chat with ${a.name}`}><AgentFace agent={a} size="md" /><span><strong className="block">{a.name}</strong><span className="line-clamp-2 block text-sm text-muted">{a.description}</span></span></button></li>)}</ul></section>
-      <section className="flex flex-wrap items-center gap-3 pb-6" aria-label="Emergency numbers"><p className="font-semibold">In an emergency, dial from your own phone</p><a className="btn-alert" href="tel:112"><Phone className="size-4" aria-hidden />112</a><a className="btn-alert" href="tel:108"><Phone className="size-4" aria-hidden />108 ambulance</a></section>
-    </div></div>
-  )
+const IDEAS = ['A PG hunter near Indiranagar under ₹15,000 who calls to check availability', 'A gym buddy who won’t let me skip', 'My dadi, teaching me her recipes in Hinglish', 'Someone to quiz me for UPSC every night', 'A calm friend for when I overthink']
+export function Home() { return <Landing /> }
+
+function YapNudge() {
+  const lines = ['I’ll check the listing and call once you approve.', 'Gym at 7. I’ve heard every excuse. Try me.', 'I found three places. Want me to check availability?']
+  const [n, setN] = useState(0)
+  return <div className="grid justify-items-start gap-4"><p role="status" className="border-2 border-[#292631] bg-[#fffdf5] px-4 py-3 shadow-[4px_4px_0_#292631]">{lines[n]}</p><button className="border-2 border-[#292631] bg-[#f0ede2] px-4 py-2 font-semibold" onClick={() => setN((n+1)%lines.length)}>Another yap</button></div>
 }
 const MODE: Record<string, string> = { call_me: 'We called you', inbound: 'You called us', ai_task: 'AI called for you', bridge: 'Connected you' }
 export function Calls() {

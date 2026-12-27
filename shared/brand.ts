@@ -1,3 +1,3 @@
 /** The product name, in one place. */
-export const BRAND = 'Khudka'
-export const BRAND_HI = 'खुदका'
+export const BRAND = 'Yapper'
+export const BRAND_HI = ''

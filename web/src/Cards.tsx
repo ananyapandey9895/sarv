@@ -86,7 +86,7 @@ function Action({ c, status }: { c: Card; status?: string }) {
     </section>
   )
 }
-const ics = (c: Card) => { const f = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, ''), s = new Date(c.due); return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Khudka//EN', 'BEGIN:VEVENT', `UID:${c.id}@khudka`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s)}`, `DTEND:${f(new Date(+s + 18e5))}`, `SUMMARY:${String(c.text).replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')) }
+const ics = (c: Card) => { const f = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, ''), s = new Date(c.due); return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yapper//EN', 'BEGIN:VEVENT', `UID:${c.id}@yapper`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(s)}`, `DTEND:${f(new Date(+s + 18e5))}`, `SUMMARY:${String(c.text).replace(/([,;\\])/g, '\\$1').replace(/\n/g, ' ')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Reminder', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')) }
 
 function Remembered({ c }: { c: Card }) {
   const { toast } = useApp(), [gone, setGone] = useState(false)
