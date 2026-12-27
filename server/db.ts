@@ -30,6 +30,13 @@ create table if not exists calls(
   token_hash text, payload jsonb not null default '{}', transcript jsonb not null default '[]', summary jsonb, created timestamptz not null default now(), ended timestamptz);
 create index if not exists calls_user on calls(user_id, created desc);
 create table if not exists reminders(id text primary key, user_id text not null references users(id) on delete cascade, text text not null, due timestamptz not null, done boolean not null default false);
+create table if not exists agents(
+  id text primary key, user_id text not null references users(id) on delete cascade, name text not null, tagline text not null default '', tone text not null, instructions text not null, greeting text not null,
+  prompts jsonb not null default '[]', skills jsonb not null default '[]', voice text, calls_you text, face jsonb not null, shared boolean not null default false, checkin jsonb, checkin_last text,
+  created timestamptz not null default now(), updated timestamptz not null default now());
+create index if not exists agents_user on agents(user_id, updated desc);
+create table if not exists memories(id text primary key, agent_id text not null references agents(id) on delete cascade, user_id text not null references users(id) on delete cascade, text text not null, created timestamptz not null default now());
+create index if not exists memories_of on memories(agent_id, user_id);
 create table if not exists metrics(id bigserial primary key, user_id text references users(id) on delete cascade, agent_id text, kind text not null, name text, ms int, ok boolean, channel text, created timestamptz not null default now());
 `
 
@@ -72,5 +79,5 @@ export async function sweep() {
   await q(`delete from calls where created < now() - make_interval(days => $1::int)`, [config.retentionDays])
   await q(`update actions set status='expired' where status='pending' and expires < now()`)
   await q(`delete from users u where is_guest and phone is null and created < now() - interval '7 days'
-    and not exists(select 1 from sessions s where s.user_id=u.id) and not exists(select 1 from conversations c where c.user_id=u.id)`)
+    and not exists(select 1 from sessions s where s.user_id=u.id) and not exists(select 1 from conversations c where c.user_id=u.id) and not exists(select 1 from agents a where a.user_id=u.id)`)
 }

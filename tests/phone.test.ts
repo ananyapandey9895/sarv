@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { base, Client, db, hear, hearPartial, isRouter, isSummary, lastRole, PhoneLine, state, summary, until } from './harness.ts'
 const { twilioSignature } = await import('../server/telephony/providers.ts')
 
-const hook = (path: string, form: Record<string, string>, sig?: string) => fetch(base + path, { method: 'POST', headers: { 'x-twilio-signature': sig ?? twilioSignature('http://ringo.test' + path, form, 'secret') }, body: new URLSearchParams(form) })
+const hook = (path: string, form: Record<string, string>, sig?: string) => fetch(base + path, { method: 'POST', headers: { 'x-twilio-signature': sig ?? twilioSignature('http://yapper.test' + path, form, 'secret') }, body: new URLSearchParams(form) })
 const tokenOf = (twiml: string) => twiml.match(/name="token" value="([^"]+)"/)![1]
 const verify = (email: string, phone: string) => db.q('update users set phone=$2 where email=$1', [email, phone])
 const said = (re: RegExp) => until(() => state.ttsText.find(t => re.test(t)), String(re))
@@ -15,7 +15,7 @@ test('scenario 7: inbound call greets, routes, answers, and stops when interrupt
   const token = tokenOf(await (await hook('/telephony/twilio/voice', { CallSid: 'CA9', From: '+919000000001' })).text())
   state.chat = b => isSummary(b) ? summary : isRouter(b) ? { json: { agent: 'travel', also: [], reason: '' } } : { text: 'Jaipur is lovely in winter. How many days do you have?' }
   const p = new PhoneLine(token)
-  await said(/Ringo, an AI assistant/)
+  await said(/Yapper, an AI assistant/)
   const u = state.sttUrls.at(-1)!.searchParams; assert.equal(u.get('encoding'), 'mulaw'); assert.equal(u.get('sample_rate'), '8000'); assert.equal(state.ttsConfig.at(-1).output_audio_codec, 'mulaw')
   await until(() => p.got.some(m => m.event === 'mark'), 'greeting mark')
   p.autoMark = false
@@ -81,7 +81,7 @@ test('spoken yes transfers a live call; emergency numbers are never dialled', as
   let n = 0
   state.chat = b => isSummary(b) ? summary : isRouter(b) ? { json: { agent: 'health', also: [], reason: '' } } : lastRole(b) === 'tool' ? { text: 'Okay.' } : { tools: [[['request_call', { mode: 'transfer', phone: '108', name: 'x', purpose: 'get an ambulance', share: [] }]], [['request_call', { mode: 'transfer', phone: '0120 240 0222', name: 'City Hospital', purpose: 'speak to reception', share: [] }]]][n++] as [string, object][] }
   state.ttsText.length = 0
-  const p = new PhoneLine(token, 'CA77'); await said(/Ringo/)
+  const p = new PhoneLine(token, 'CA77'); await said(/Yapper/)
   hear('connect me to 108'); await said(/Okay/); const before = state.twilio.length
   const tool = await until(() => state.chats.findLast(b => lastRole(b) === 'tool')); assert.match(tool.messages.at(-1).content, /cannot be called through the platform/)
   hear('connect me to 0120 240 0222'); await said(/Say yes to call/); assert.equal(state.twilio.length, before)
