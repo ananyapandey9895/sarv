@@ -44,5 +44,7 @@ export function faceFrom(text: string): Face {
 }
 
 export interface Checkin { time: string; days: number[]; about: string; ring: boolean }
+export interface CallPlaybook { goal: string; questions: string[]; share: string[]; stopConditions: string[]; success: string }
+export const DEFAULT_CALL_PLAYBOOK: CallPlaybook = { goal: '', questions: [], share: [], stopConditions: ['The person asks not to be called again.', 'The purpose is complete or the person is unavailable.'], success: '' }
 /** Everything that makes up an agent, before it is saved. */
-export interface AgentDraft { name: string; tagline: string; tone: Tone; instructions: string; greeting: string; prompts: string[]; skills: Skill[]; voice: Voice | null; callsYou: string | null; face: Face; checkin: Checkin | null }
+export interface AgentDraft { name: string; tagline: string; tone: Tone; instructions: string; greeting: string; prompts: string[]; skills: Skill[]; voice: Voice | null; callsYou: string | null; face: Face; checkin: Checkin | null; callPlaybook: CallPlaybook }
