@@ -25,7 +25,7 @@ import { VoiceSession } from './voice/session.ts'
 
 export async function buildApp(dbDir?: string) {
   await initDb(dbDir)
-  const app = Fastify({ logger: false, bodyLimit: 1_000_000, trustProxy: 'loopback' })
+  const app = Fastify({ logger: false, bodyLimit: 1_000_000, trustProxy: ['loopback', 'linklocal', 'uniquelocal'] }) // Hosting services put their proxy on a private address.
   await app.register(cookie)
   await app.register(formbody)
   await app.register(multipart, { limits: { fileSize: 5_000_000, files: 1 } })

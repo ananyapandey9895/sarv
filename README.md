@@ -222,7 +222,7 @@ npm test            # all tests; no keys needed and nothing is charged
 npm run typecheck
 ```
 
-A `Dockerfile` is included for deployment. Mount a volume at `/app/data`, or set `DATABASE_URL`, so conversations survive a restart.
+A `Dockerfile` is included for deployment. Mount a volume at `/app/data`, or set `DATABASE_URL`, so conversations survive a restart. Set `PUBLIC_URL` to the https address, and use `/healthz` as the health check. Run one copy only, and keep it always on: reminders, check-ins and live calls run inside the server.
 
 ## Project status
 

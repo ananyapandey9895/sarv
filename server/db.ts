@@ -1,3 +1,4 @@
+import { errText, log } from './log.ts'
 import { mkdirSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { config } from './config.ts'
@@ -58,6 +59,8 @@ export async function initDb(dir = config.dataDir) {
   if (config.databaseUrl) {
     const pg = (await import('pg')).default
     const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 10 })
+    // Hosted databases drop idle connections. The pool opens a new one, but without this listener the server would stop.
+    pool.on('error', e => log('warn', 'db.connection', { e: errText(e) }))
     run = async (s, p) => (await pool.query(s, p as any[])).rows
     closeFn = () => pool.end()
     await pool.query(SCHEMA)
