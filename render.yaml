@@ -14,7 +14,7 @@ services:
     plan: free
     healthCheckPath: /
     autoDeploy: true
-    dockerCommand: sh -c "npm run agent & node server/index.ts"
+    dockerCommand: sh start.sh
     envVars:
       - key: HOST
         value: 0.0.0.0
