@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BRAND, BRAND_HI } from '../../shared/brand.ts'
 import { AgentPage } from './AgentPage'
 import { Landing } from './Landing'
+import { Pet } from './Pet'
 import { api, type Agent, type Call, type Conversation, type Loc, type Status, type User } from './api'
 import { Chat } from './Chat'
 import { Calls, Home, Insights, Reset, Settings } from './Pages'
@@ -71,7 +72,8 @@ function App() {
         </nav>}
         <main className={path === '/' ? "h-full overflow-y-auto" : "min-h-0 flex-1"}>{cid ? <Chat key={cid} id={cid} /> : path === '/calls' ? <Calls /> : path === '/insights' ? <Insights /> : path === '/settings' ? <Settings /> : path === '/reset' ? <Reset /> : path === '/new' ? <Studio key="new" /> : aid ? edit ? <Studio key={aid} id={aid} /> : <AgentPage key={aid} id={aid} /> : path === '/' ? <Landing /> : <Home key={path} start={path === '/make' ? 'make' : 'ask'} />}</main>
       </div>
-      <div className="pointer-events-none fixed inset-x-0 top-16 z-30 grid justify-items-center gap-2 px-4" aria-live="assertive">{toasts.map(t => <p key={t.id} className={`pointer-events-auto edge max-w-md px-4 py-3 ${t.tone === 'error' ? 'bg-alert text-on-alert' : 'bg-ink text-paper'}`}>{t.go ? <button className="flex items-center gap-3 text-left" onClick={() => { go(t.go!); setToasts(x => x.filter(y => y.id !== t.id)) }}><AgentFace agent={agent(t.face) ?? { id: t.face! }} size="md" talking /><span className="line-clamp-3">{t.text}</span></button> : t.text}</p>)}</div>
+      <Pet />
+      <div className="pointer-events-none fixed inset-x-0 top-16 z-30 grid justify-items-center gap-2 px-4" aria-live="assertive">{toasts.map(t =><p key={t.id} className={`pointer-events-auto edge max-w-md px-4 py-3 ${t.tone === 'error' ? 'bg-alert text-on-alert' : 'bg-ink text-paper'}`}>{t.go ? <button className="flex items-center gap-3 text-left" onClick={() => { go(t.go!); setToasts(x => x.filter(y => y.id !== t.id)) }}><AgentFace agent={agent(t.face) ?? { id: t.face! }} size="md" talking /><span className="line-clamp-3">{t.text}</span></button> : t.text}</p>)}</div>
     </Ctx>
   )
 }

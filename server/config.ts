@@ -28,7 +28,13 @@ export const config = {
   dataGovKey: env('DATA_GOV_IN_API_KEY'),
   nominatimUrl: env('NOMINATIM_URL', 'https://nominatim.openstreetmap.org'),
   overpassUrls: env('OVERPASS_URLS', 'https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter').split(','),
-  telephony: env('TELEPHONY_PROVIDER') as '' | 'twilio' | 'exotel',
+  telephony: env('TELEPHONY_PROVIDER') as '' | 'twilio' | 'exotel' | 'livekit',
+  livekit: {
+    url: env('LIVEKIT_URL'), apiKey: env('LIVEKIT_API_KEY'), apiSecret: env('LIVEKIT_API_SECRET'),
+    sipTrunk: env('LIVEKIT_SIP_TRUNK_ID'), number: env('LIVEKIT_SIP_NUMBER'),
+    // Blank means the agent auto-joins every room (best for the free playground test). Set a name only for explicit SIP dispatch.
+    agentName: env('LIVEKIT_AGENT_NAME'),
+  },
   twilio: {
     base: env('TWILIO_BASE_URL', 'https://api.twilio.com'),
     sid: env('TWILIO_ACCOUNT_SID'), token: env('TWILIO_AUTH_TOKEN'),

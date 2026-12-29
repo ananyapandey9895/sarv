@@ -15,6 +15,7 @@ export const LANGS: Lang[] = [
   { id: 'ml', label: 'Malayalam', native: 'മലയാളം', code: 'ml-IN', tts: v4('sreejith_ml_customer'), script: /[\u0D00-\u0D7F]/, instruct: 'Reply in natural spoken Malayalam.' },
   { id: 'gu', label: 'Gujarati', native: 'ગુજરાતી', code: 'gu-IN', tts: v4('pooja_gu_conversational'), script: /[\u0A80-\u0AFF]/, instruct: 'Reply in natural spoken Gujarati.' },
   { id: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ', code: 'pa-IN', tts: v4('anand_pa_customer'), script: /[\u0A00-\u0A7F]/, instruct: 'Reply in natural spoken Punjabi.' },
+  { id: 'od', label: 'Odia', native: 'ଓଡ଼ିଆ', code: 'od-IN', tts: v3('ishita'), script: /[଀-୿]/, instruct: 'Reply in natural spoken Odia.' },
 ]
 export const withVoice = (l: Lang, speaker?: string | null): Lang => speaker ? { ...l, tts: v3(speaker) } : l
 export const lang = (x?: string | null) => LANGS.find(l => l.id === x) ?? LANGS.find(l => l.code === x)
