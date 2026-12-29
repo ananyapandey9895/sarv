@@ -24,7 +24,7 @@ function Place({ c, ask }: { c: Card; ask?: (t: string) => void }) {
     </article>
   )
 }
-function LinkCard({ c }: { c: Card }) {
+function LinkCard({ c, ask }: { c: Card; ask?: (t: string) => void }) {
   const [img, setImg] = useState(!!c.image && /^https:/.test(c.image))
   return (
     <article className="panel grid content-start overflow-hidden">
@@ -34,7 +34,8 @@ function LinkCard({ c }: { c: Card }) {
         <h3 className="font-bold">{c.title}</h3>
         {c.meta && <p>{c.meta}</p>}
         {c.snippet && <p className="line-clamp-3 text-muted">{c.snippet}</p>}
-        <div><Out href={c.url}><ExternalLink className="size-4" aria-hidden />Open on {c.site}</Out></div>
+        {c.phone && <p className="text-sm text-muted">This number was read from the page. Check it before calling.</p>}
+        <div className="flex flex-wrap gap-2">{c.phone && <a className="btn-booth" href={`tel:${c.phone}`}><Phone className="size-4" aria-hidden />{prettyPhone(c.phone)}</a>}{c.phone && ask && <button className="btn-line" onClick={() => ask(`Please call ${c.title} on ${c.phone} for me.`)}><PhoneForwarded className="size-4" aria-hidden />Call for me</button>}<Out href={c.url}><ExternalLink className="size-4" aria-hidden />Open on {c.site}</Out></div>
         {c.kind === 'property' && <p className="text-sm text-muted">Confirm price and availability with the lister.</p>}
       </div>
     </article>
@@ -93,10 +94,15 @@ function Remembered({ c }: { c: Card }) {
   const { toast } = useApp(), [gone, setGone] = useState(false)
   return <p className="flex flex-wrap items-center gap-x-3 text-muted"><Brain className="size-5 text-link" aria-hidden /><span>{gone ? 'Forgotten' : 'Will remember'}: <strong className="text-ink">{c.text}</strong></span>{!gone && <button className="min-h-11 font-semibold text-link underline" onClick={() => api('DELETE', '/memories/' + c.id).then(() => setGone(true), e => toast(e.message, 'error'))}>Forget it</button>}</p>
 }
+function Compare({ c }: { c: Card }) {
+  const { go } = useApp()
+  return <section className="panel grid gap-3 p-4"><h3 className="flex items-center gap-2 text-lg font-bold"><PhoneCall className="size-5" aria-hidden />Call several and compare</h3><p>{c.goal}</p><p className="text-muted">Nobody is called until you check the list and press call.</p><div><button className="btn-booth" onClick={() => go('/find/' + c.id)}>Review contacts</button></div></section>
+}
 function One({ c, ask, actions }: { c: Card; ask?: (t: string) => void; actions: Record<string, string> }) {
   switch (c.type) {
     case 'place': return <Place c={c} ask={ask} />
-    case 'link': return <LinkCard c={c} />
+    case 'link': return <LinkCard c={c} ask={ask} />
+    case 'compare': return <Compare c={c} />
     case 'quiz': return <Quiz c={c} />
     case 'action': return <Action c={c} status={actions[c.id]} />
     case 'helpline': return <a href={`tel:${c.phone}`} className="flex min-h-16 items-center gap-3 edge bg-alert px-4 py-3 text-on-alert hover:opacity-90"><Phone className="size-6 shrink-0" aria-hidden /><span><span className="block text-xl font-bold tabular-nums">Dial {prettyPhone(c.phone)}</span><span className="block">{c.name}. {c.note}</span></span></a>

@@ -1,18 +1,40 @@
 import { z } from 'zod'
 import { BRAND } from '../../shared/brand.ts'
+import type { Skill } from '../../shared/agent.ts'
 import { addMemory, isCustom } from '../agents/custom.ts'
 import { allAgents, getAgent } from '../agents/registry.ts'
+import { config } from '../config.ts'
 import { id, metric, one, q } from '../db.ts'
 import { errText, log } from '../log.ts'
 import { HELPLINES, helplineCards, isEmergencyNumber, phoneKey, phonesIn } from '../orchestrator/safety.ts'
 import type { ToolSpec } from '../sarvam/llm.ts'
-import type { CallRequest, Card, Loc, ToolCtx, ToolResult } from '../types.ts'
+import type { CallRequest, Card, Channel, Contact, Loc, ToolCtx, ToolResult } from '../types.ts'
 import { CATEGORIES, findPlaces, geocode, normPhone, route, weather } from './geo.ts'
+import { numbersIn } from './phones.ts'
 import { GOV, jobs, mandi, NotConfigured, priceIn, PROPERTY, webSearch, type Hit } from './web.ts'
 
-interface Tool { name: string; description: string; schema: z.ZodType; run: (a: any, c: ToolCtx) => Promise<ToolResult> }
+/** One thing the assistant can do. Adding a capability takes one registerTool call, usually in a new file in server/integrations. */
+interface Extras {
+  /** Shown while it runs. */ label?: string
+  /** Every built-in agent can use it, whatever its speciality. */ common?: boolean
+  /** Agents people make get it with this skill. */ skill?: Skill
+  /** Makes a card only the web app can show. */ webOnly?: boolean
+  /** The live service behind it, and the settings it still needs. */ source?: { name: string; for: string; missing: () => string[] }
+}
+interface Tool extends Extras { name: string; description: string; schema: z.ZodType; run: (a: any, c: ToolCtx) => Promise<ToolResult> }
 const tools = new Map<string, Tool>()
-export const registerTool = <S extends z.ZodType>(t: { name: string; description: string; schema: S; run: (a: z.infer<S>, c: ToolCtx) => Promise<ToolResult> }) => { tools.set(t.name, t as Tool) }
+export const registerTool = <S extends z.ZodType>(t: { name: string; description: string; schema: S; run: (a: z.infer<S>, c: ToolCtx) => Promise<ToolResult> } & Extras) => { if (tools.has(t.name)) throw new Error(`Duplicate tool ${t.name}`); tools.set(t.name, t as Tool) }
+const COMMON_TOOLS = ['find_places', 'web_search', 'official_search', 'get_route', 'get_weather', 'helplines', 'create_reminder', 'request_call']
+/** What an agent can use: its own tools, plus the shared ones, or the ones its skills bring. */
+export function toolsFor(own: string[], channel: Channel, skills?: readonly string[]) {
+  const extra = [...tools.values()].filter(t => skills ? t.skill && skills.includes(t.skill) : t.common).map(t => t.name)
+  return [...new Set([...own, ...(skills ? [] : COMMON_TOOLS), ...extra])].filter(n => channel === 'web' || !tools.get(n)?.webOnly)
+}
+export const toolLabel = (name: string) => tools.get(name)?.label
+/** Every outside service, for the Settings page and for telling the model what isn't connected. */
+export const sources = () => [...new Map([...tools.values()].filter(t => t.source).map(t => [t.source!.name, { name: t.source!.name, for: t.source!.for, missing: t.source!.missing() }])).values()]
+export const notConnected = (names: string[]) => names.filter(n => tools.get(n)?.source?.missing().length)
+const tavily = { name: 'Web search', for: 'Current facts, prices, news and listing pages', missing: () => config.tavilyKey ? [] : ['TAVILY_API_KEY'] }
 
 export function toolSpecs(names: string[]): ToolSpec[] {
   return names.map(n => tools.get(n)).filter(t => !!t).map(t => {
@@ -36,7 +58,7 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolCtx, allow
   }
 }
 
-async function locate(near: string | undefined, c: ToolCtx): Promise<Loc> {
+export async function locate(near: string | undefined, c: ToolCtx): Promise<Loc> {
   if (near && !/^(me|here|near me|my location|current location|nearby)$/i.test(near.trim())) {
     const g = await geocode(near)
     if (!g) throw new Error(`Could not find "${near}" on the map. Ask the user for a nearby landmark, area or city.`)
@@ -48,16 +70,24 @@ async function locate(near: string | undefined, c: ToolCtx): Promise<Loc> {
 }
 async function setLocation(c: ToolCtx, l: Loc) { c.conv.location = l; await q('update conversations set location=$1 where id=$2', [JSON.stringify(l), c.conv.id]) }
 const near = z.string().max(120).optional().describe('Area and city, e.g. "Sector 62, Noida". Leave out to use the location already known for this conversation.')
-const links = (hits: Hit[], kind: 'web' | 'official' | 'property' | 'job'): Card[] => hits.map(h => ({ type: 'link', kind, title: h.title, url: h.url, site: h.site, snippet: h.content.slice(0, 220), source: h.site }))
+const links = (hits: Hit[], kind: 'web' | 'official' | 'property' | 'job'): Card[] => hits.map(h => ({ type: 'link', kind, title: h.title, url: h.url, site: h.site, snippet: h.content.slice(0, 220), phone: lone(h), source: h.site }))
+/** A page with several numbers can't tell us whose is whose, so only a lone one is used. */
+const lone = (h: Hit) => { const n = numbersIn(h.content); return n.length === 1 ? n[0] : undefined }
+const pageContacts = (hits: Hit[]): Contact[] => hits.flatMap(h => { const phone = lone(h); return phone ? [{ phone, name: h.title.slice(0, 100), source: h.site }] : [] })
 
 registerTool({
-  name: 'find_places', description: 'Find real places near a location with address, distance and phone when a source lists one.',
-  schema: z.object({ category: z.enum(Object.keys(CATEGORIES) as [string, ...string[]]), near, query: z.string().max(100).optional().describe('Optional specifics, e.g. "cardiac hospital" or "vegetarian restaurant"'), radius_km: z.number().min(1).max(40).optional() }),
+  name: 'find_places', description: 'Find any kind of real place, shop, business or local service near a location, with address, distance, and phone, rating and hours when a source lists them.',
+  schema: z.object({
+    category: z.enum(Object.keys(CATEGORIES) as [string, ...string[]]).optional().describe('Use only when it is exactly what they asked for, not something close. Otherwise leave it out and fill in query and osm_tags.'), near,
+    query: z.string().max(100).optional().describe('What to look for in English, with any specifics: "vegetarian restaurant", "florist", "piano teacher", "wedding photographer"'),
+    osm_tags: z.array(z.string().max(60)).max(4).optional().describe('When no category fits: the closest OpenStreetMap tags, e.g. ["shop=florist"], ["craft=photographer"]'),
+    sort: z.enum(['distance', 'rating']).optional().describe('rating when they want the best or top ones'), open_now: z.boolean().optional(), with_phone: z.boolean().optional().describe('true when they want to call: lists places with a phone number first'), radius_km: z.number().min(1).max(40).optional(),
+  }).refine(a => a.category || a.query || a.osm_tags?.length, 'Give a category or a query.'),
   run: async (a, c) => {
     const l = await locate(a.near, c)
-    const r = await findPlaces(a.category, l, { query: a.query, radiusKm: a.radius_km })
+    const r = await findPlaces(a.category ?? '', l, { query: a.query, osm: a.osm_tags, sort: a.sort, openNow: a.open_now, phoneFirst: a.with_phone, radiusKm: a.radius_km })
     return {
-      data: { near: l.label, source: r.source, note: r.note, results: r.places.map((p, i) => ({ n: i + 1, name: p.name, address: p.address, km: p.distanceKm, phone: p.phone ?? 'not listed', rating: p.rating, hours: p.hours })), ...(r.places.length ? {} : { message: 'No results. Say so. You may offer a wider radius.' }) },
+      data: { near: l.label, source: r.source, note: r.note, results: r.places.map((p, i) => ({ n: i + 1, name: p.name, address: p.address, km: p.distanceKm, phone: p.phone ?? 'not listed', rating: p.rating, ratings: p.ratings, hours: p.hours, website: p.website })), ...(r.places.length ? {} : { message: 'No results. Say so. You may offer a wider radius.' }) },
       cards: r.places, contacts: r.places.filter(p => p.phone).map(p => ({ phone: p.phone!, name: p.name, source: p.source })),
     }
   },
@@ -87,15 +117,15 @@ registerTool({
   },
 })
 registerTool({
-  name: 'web_search', description: 'Search the live web. Use for current facts, prices and products.', schema: z.object({ query: z.string().min(3).max(200) }),
-  run: async a => { const h = await webSearch(a.query); return { data: h.map(({ images: _, ...x }) => x), cards: links(h.slice(0, 4), 'web') } },
+  name: 'web_search', source: tavily, description: 'Search the live web. Use for news, current facts, prices, products, events, and businesses that find_places cannot find.', schema: z.object({ query: z.string().min(3).max(200) }),
+  run: async a => { const h = await webSearch(a.query); return { data: h.map(({ images: _, ...x }) => x), cards: links(h.slice(0, 4), 'web'), contacts: pageContacts(h) } },
 })
 registerTool({
-  name: 'official_search', description: 'Search Indian government websites only.', schema: z.object({ query: z.string().min(3).max(200) }),
-  run: async a => { const h = await webSearch(a.query, GOV); return { data: h.length ? h.map(({ images: _, ...x }) => x) : 'No official page found. Say so.', cards: links(h.slice(0, 4), 'official') } },
+  name: 'official_search', source: tavily, description: 'Search Indian government websites only.', schema: z.object({ query: z.string().min(3).max(200) }),
+  run: async a => { const h = await webSearch(a.query, GOV); return { data: h.length ? h.map(({ images: _, ...x }) => x) : 'No official page found. Say so.', cards: links(h.slice(0, 4), 'official'), contacts: pageContacts(h) } },
 })
 registerTool({
-  name: 'search_properties', description: 'Search Indian property sites for homes or offices to rent or buy.',
+  name: 'search_properties', source: tavily, description: 'Search Indian property sites for homes or offices to rent or buy.',
   schema: z.object({ locality: z.string().max(100), city: z.string().max(60), deal: z.enum(['rent', 'buy']), kind: z.string().max(40).optional().describe('e.g. "2BHK apartment", "office"'), max_price: z.number().positive().optional().describe('In rupees; monthly for rent'), furnishing: z.string().max(30).optional(), extra: z.string().max(80).optional().describe('e.g. "near metro"') }),
   run: async a => {
     const query = [a.furnishing, a.kind ?? 'apartment', 'for', a.deal === 'rent' ? 'rent' : 'sale', 'in', a.locality, a.city, a.max_price ? `under ₹${a.max_price}` : '', a.extra].filter(Boolean).join(' ')
@@ -103,13 +133,13 @@ registerTool({
     const rows = hits.map(h => ({ h, p: priceIn(h.content) })).sort((x, y) => Number(over(x.p, a.max_price)) - Number(over(y.p, a.max_price))).slice(0, 6)
     return {
       data: { searched: query, note: 'These are pages on property sites. Prices were read from page text and are not confirmed.', results: rows.map(({ h, p }, i) => ({ n: i + 1, title: h.title, site: h.site, url: h.url, text: h.content.slice(0, 500), price_seen: p?.label, over_budget: over(p, a.max_price) || undefined })) },
-      cards: rows.map(({ h, p }): Card => ({ type: 'link', kind: 'property', title: h.title, url: h.url, site: h.site, snippet: h.content.slice(0, 180), price: p?.label, priceNote: p ? (over(p, a.max_price) ? 'Seen on page, above budget' : 'Seen on page') : undefined, image: h.images?.[0], source: h.site })),
+      cards: rows.map(({ h, p }): Card => ({ type: 'link', kind: 'property', title: h.title, url: h.url, site: h.site, snippet: h.content.slice(0, 180), price: p?.label, priceNote: p ? (over(p, a.max_price) ? 'Seen on page, above budget' : 'Seen on page') : undefined, image: h.images?.[0], phone: lone(h), source: h.site })), contacts: pageContacts(rows.map(r => r.h)),
     }
   },
 })
 const over = (p: { value: number } | undefined, max?: number) => !!(p && max && p.value > max)
 registerTool({
-  name: 'search_jobs', description: 'Search current job and internship openings in India.', schema: z.object({ role: z.string().min(2).max(100), city: z.string().max(60).optional(), internship: z.boolean().optional() }),
+  name: 'search_jobs', source: { name: 'Job listings', for: 'Openings and internships, from Adzuna', missing: () => config.adzuna.id && config.adzuna.key ? [] : ['ADZUNA_APP_ID', 'ADZUNA_APP_KEY'] }, description: 'Search current job and internship openings in India.', schema: z.object({ role: z.string().min(2).max(100), city: z.string().max(60).optional(), internship: z.boolean().optional() }),
   run: async a => {
     try {
       const r = await jobs(a.role, a.city ?? '', !!a.internship)
@@ -124,7 +154,7 @@ registerTool({
   },
 })
 registerTool({
-  name: 'mandi_prices', description: 'Latest government mandi prices per quintal. Use English names.', schema: z.object({ commodity: z.string().max(50), state: z.string().max(50), district: z.string().max(50).optional() }),
+  name: 'mandi_prices', source: { name: 'Mandi prices', for: 'Crop prices, from data.gov.in', missing: () => config.dataGovKey ? [] : ['DATA_GOV_IN_API_KEY'] }, description: 'Latest government mandi prices per quintal. Use English names.', schema: z.object({ commodity: z.string().max(50), state: z.string().max(50), district: z.string().max(50).optional() }),
   run: async a => {
     const r = await mandi(a.state, a.commodity, a.district)
     const rows = r.map(x => ({ market: `${x.market}, ${x.district}`, commodity: x.commodity, variety: x.variety, min: +x.min_price, max: +x.max_price, modal: +x.modal_price, date: x.arrival_date }))

@@ -8,6 +8,7 @@ export const state = {
   chat: (_: any): Reply => ({ text: 'ok' }),
   chats: [] as any[], twilio: [] as { path: string; form: URLSearchParams }[], exotel: [] as string[], emails: [] as any[], ttsText: [] as string[], ttsConfig: [] as any[],
   stt: [] as WebSocket[], sttUrls: [] as URL[], ttsDelay: 0,
+  searches: [] as any[], hits: [] as object[], page: '', overpass: [] as string[],
 }
 const read = async (r: IncomingMessage) => { const b: Buffer[] = []; for await (const c of r) b.push(c as Buffer); return Buffer.concat(b).toString() }
 const fake = createServer(async (req, res) => {
@@ -29,6 +30,12 @@ const fake = createServer(async (req, res) => {
   if (u.pathname.startsWith('/2010-04-01/')) { state.twilio.push({ path: u.pathname, form: new URLSearchParams(body) }); return json({ sid: 'CA' + state.twilio.length }, 201) }
   if (u.pathname.startsWith('/v1/Accounts/')) { state.exotel.push(body); return json({ Call: { Sid: 'EX' + state.exotel.length } }) }
   if (u.pathname === '/emails') { state.emails.push({ ...JSON.parse(body), auth: req.headers.authorization }); return json({ id: 'em1' }) }
+  if (u.pathname === '/search') { state.searches.push(JSON.parse(body)); return json({ results: state.hits }) }
+  if (u.pathname === '/extract') return json({ results: [{ raw_content: state.page }] })
+  if (u.pathname === '/w/api.php') return json({ query: { pages: [{ index: 1, title: 'Hampi', fullurl: 'https://en.wikipedia.org/wiki/Hampi', extract: 'Hampi is a World Heritage Site.' }] } })
+  if (u.pathname === '/v1/latest') return u.searchParams.get('symbols') === 'XXX' ? json({}, 404) : json({ date: '2026-12-28', rates: { INR: 90 } })
+  if (u.pathname === '/overpass') state.overpass.push(decodeURIComponent(body.replace(/\+/g, ' ')))
+  if (u.pathname === '/overpass' && /cobbler/.test(state.overpass.at(-1)!)) return json({ elements: /"name"~/.test(state.overpass.at(-1)!) ? [{ type: 'node', lat: 28.63, lon: 77.37, tags: { name: 'City Cobbler', shop: 'shoe_repair', phone: '9811100001' } }] : [] })
   if (u.pathname === '/overpass') return json({ elements: [
     { type: 'node', lat: 28.63, lon: 77.37, tags: { name: 'Test City Hospital', phone: '+91 120 240 0222', 'addr:full': 'Sector 62, Noida' } },
     { type: 'node', lat: 28.7, lon: 77.4, tags: { name: 'Far Hospital' } }] })
@@ -52,7 +59,7 @@ export const fakeUrl = `http://127.0.0.1:${(fake.address() as AddressInfo).port}
 
 Object.assign(process.env, {
   NO_DOTENV: '1', LOG_SILENT: '1', SARVAM_API_KEY: 'test-key', SARVAM_BASE_URL: fakeUrl, TWILIO_BASE_URL: fakeUrl, EXOTEL_BASE_URL: fakeUrl,
-  OVERPASS_URLS: fakeUrl + '/overpass', NOMINATIM_URL: fakeUrl + '/nominatim', PUBLIC_URL: 'http://yapper.test', TELEPHONY_PROVIDER: process.env.TELEPHONY_PROVIDER ?? 'twilio',
+  OVERPASS_URLS: fakeUrl + '/overpass', NOMINATIM_URL: fakeUrl + '/nominatim', TAVILY_BASE_URL: fakeUrl, WIKIPEDIA_URL: fakeUrl, EXCHANGE_RATE_URL: fakeUrl, PUBLIC_URL: 'http://yapper.test', TELEPHONY_PROVIDER: process.env.TELEPHONY_PROVIDER ?? 'twilio',
   RESEND_API_KEY: 'mail-key', RESEND_BASE_URL: fakeUrl, EMAIL_FROM: 'Yapper <hello@yapper.test>',
   TWILIO_ACCOUNT_SID: 'AC1', TWILIO_AUTH_TOKEN: 'secret', TWILIO_PHONE_NUMBER: '+15005550006', TWILIO_WHATSAPP_NUMBER: '+15005550007',
   EXOTEL_ACCOUNT_SID: 'ex', EXOTEL_API_KEY: 'k', EXOTEL_API_TOKEN: 't', EXOTEL_PHONE_NUMBER: '08012345678', EXOTEL_STREAM_SECRET: 'a-long-stream-secret', MAX_TURNS_PER_MINUTE: '200', GOOGLE_PLACES_API_KEY: '', TAVILY_API_KEY: '',

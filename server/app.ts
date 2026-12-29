@@ -9,10 +9,12 @@ import { resolve } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { agentFor, claimCheckins } from './agents/custom.ts'
 import './agents/definitions.ts'
+import './integrations/load.ts'
 import { COOKIE, sha, userFromToken, type User } from './auth.ts'
 import { subscribe } from './bus.ts'
 import { config } from './config.ts'
 import { initDb, one, q, sweep } from './db.ts'
+import { investigationJobs } from './investigate.ts'
 import { errText, log } from './log.ts'
 import { checkIn, getConversation, replyLanguage } from './orchestrator/engine.ts'
 import { apiRoutes } from './routes/api.ts'
@@ -23,7 +25,7 @@ import { VoiceSession } from './voice/session.ts'
 
 export async function buildApp(dbDir?: string) {
   await initDb(dbDir)
-  const app = Fastify({ logger: false, bodyLimit: 1_000_000, trustProxy: 'loopback' })
+  const app = Fastify({ logger: false, bodyLimit: 1_000_000, trustProxy: ['loopback', 'linklocal', 'uniquelocal'] }) // Hosting services put their proxy on a private address.
   await app.register(cookie)
   await app.register(formbody)
   await app.register(multipart, { limits: { fileSize: 5_000_000, files: 1 } })
@@ -37,6 +39,7 @@ export async function buildApp(dbDir?: string) {
   })
   apiRoutes(app)
   telephonyRoutes(app)
+  investigationJobs(app)
   app.get('/healthz', async () => ({ ok: true }))
   const dist = resolve('web/dist')
   if (existsSync(dist)) {

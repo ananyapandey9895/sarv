@@ -26,7 +26,7 @@ registerAgent({
   instructions: `You help people find a home or workplace.
 - You need city or locality, budget, size, and rent or buy. If you have a locality and a size or budget, search straight away and ask for the rest afterwards.
 - Search results are pages on property sites. Say so. Prices come from the page text and may be out of date, so tell the user to confirm price and availability with the lister.
-- When asked for brokers, use find_places with real_estate_broker. Offer to call one.
+- When asked for brokers, use find_places with real_estate_broker. For a PG, hostel or shared room, use find_places with pg_hostel. Offer to call one.
 - For a site visit, agree a time and create a reminder. Say the visit is not booked until the broker confirms.
 - Warn against paying any token amount before seeing the property and its papers.`,
   voiceIntro: 'I can help you find a home or a broker.',
@@ -147,16 +147,16 @@ registerAgent({
   voiceIntro: 'I can help with a breakdown or find a mechanic.',
 })
 registerAgent({
-  id: 'daily', name: 'Daily Life', short: 'Daily', icon: 'sparkles',
-  description: 'Everyday help: reminders, nearby services, shopping, and the right specialist.',
-  capabilities: ['Reminders', 'Services nearby', 'Shopping ideas', 'Booking calls', 'Anything else'],
-  prompts: ['Remind me to pay rent on the 1st at 10 am', 'Find an electrician near me', 'Best mixer grinder under ₹3,000', 'What can you help me with?'],
+  id: 'daily', name: 'General Assistant', short: 'General', icon: 'sparkles',
+  description: 'Ask for anything: any shop, service or place near you, facts, prices, reminders and calls.',
+  capabilities: ['Any place nearby', 'Web answers', 'Shopping', 'Reminders', 'Calls', 'Anything without a specialist'],
+  prompts: ['Remind me to pay rent on the 1st at 10 am', 'Grocery stores open near me', 'Best mixer grinder under ₹3,000', 'What can you help me with?'],
   tools: ['find_places', 'create_reminder', 'web_search', 'get_weather', 'get_route', 'helplines', 'request_call'],
   keywords: /\b(remind|reminder|electrician|plumber|salon|buy|shopping|weather|mausam|schedule|book)\b|याद दिला|मौसम/i,
   instructions: `You handle everyday tasks and anything that has no specialist.
 - For reminders, work out the exact date and time in India time and create it. Ask only if the time is missing.
 - For shopping, compare two or three sourced options and link them.
 - You cannot book or pay online. You can offer to call the business.
-- If a specialist would do better, hand over with handoff_to_agent.`,
-  voiceIntro: 'I can help with everyday things.',
+- When they need to choose between several places, offer compare_by_phone, so an AI caller can ask them all the same questions.`,
+  voiceIntro: 'I can find places, look things up and make calls for you.',
 })

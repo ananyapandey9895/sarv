@@ -1,5 +1,7 @@
 /** Makes one small real request to each configured service. Never prints keys. Places no calls. */
 import { config } from './config.ts'
+import { wikipedia } from './integrations/knowledge.ts'
+import { convert } from './integrations/money.ts'
 import { chat } from './sarvam/llm.ts'
 import { LANGS } from './sarvam/languages.ts'
 import { transcribe, translate, tts } from './sarvam/speech.ts'
@@ -24,6 +26,8 @@ const lines = await Promise.all([
   check(config.googleKey ? 'Google Places' : 'Places (OpenStreetMap)', true, async () => { const r = await findPlaces('hospital', noida); return `${r.places.length} hospitals, ${r.places.filter(p => p.phone).length} with phone, from ${r.source}` }),
   check('Open-Meteo', true, async () => `${(await weather(noida)).current.temperature_2m}°C`),
   check('Tavily', !!config.tavilyKey, async () => `${(await webSearch('2BHK rent Noida Sector 62')).length} results`),
+  check('Wikipedia', true, async () => (await wikipedia('Hampi'))[0]?.title ?? 'no result'),
+  check('Exchange rates', true, async () => `1 USD = ₹${(await convert(1, 'USD', 'INR')).result}`),
   check('Adzuna', !!config.adzuna.key, async () => `${(await jobs('software', 'Bangalore', false)).length} jobs`),
   check('Mandi prices', !!config.dataGovKey, async () => `${(await mandi('Uttar Pradesh', 'Onion')).length} rows`),
   check('Twilio account', !!config.twilio.sid, async () => { const r = await fetch(`${config.twilio.base}/2010-04-01/Accounts/${config.twilio.sid}.json`, { headers: { authorization: twilioAuth() } }); if (!r.ok) throw new Error(`status ${r.status}`); const j = await r.json() as any; return `${j.status}, ${j.type}` }),

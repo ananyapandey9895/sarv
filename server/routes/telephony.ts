@@ -7,8 +7,8 @@ import { errText, log } from '../log.ts'
 import { newConversation, runTurn } from '../orchestrator/engine.ts'
 import { transcribe } from '../sarvam/speech.ts'
 import { reverse } from '../tools/geo.ts'
-import { callSig, provider, sendWhatsapp, twilioAuth, twimlStream, validTwilio, whatsappReady } from '../telephony/providers.ts'
-import { attach, claimStream, createInbound, setStatus, type LiveCall } from '../telephony/service.ts'
+import { callSig, isRecordingId, provider, sendWhatsapp, twilioAuth, twimlStream, validTwilio, whatsappReady } from '../telephony/providers.ts'
+import { attach, claimStream, createInbound, saveRecording, setStatus, type LiveCall } from '../telephony/service.ts'
 import type { Conversation, Loc } from '../types.ts'
 
 const signed = (r: FastifyRequest) => validTwilio(r.headers['x-twilio-signature'] as string, r.url, (r.body ?? {}) as Record<string, string>)
@@ -24,6 +24,12 @@ export function telephonyRoutes(app: FastifyInstance) {
     if (!signed(r)) return rep.code(403).send('Forbidden')
     const s = STATUS[(r.body as any).CallStatus]
     if (s) await setStatus((r.query as any).call, s)
+    return rep.code(204).send()
+  })
+  app.post('/telephony/twilio/recording', async (r, rep) => {
+    const b = r.body as Record<string, string>
+    if (!signed(r)) return rep.code(403).send('Forbidden')
+    if (b.RecordingStatus === 'completed' && isRecordingId(b.RecordingSid)) await saveRecording(String((r.query as any).call), b.RecordingSid)
     return rep.code(204).send()
   })
   app.post('/telephony/exotel/status', async (r, rep) => {

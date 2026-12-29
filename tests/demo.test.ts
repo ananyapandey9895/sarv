@@ -17,6 +17,7 @@ await req('POST', '/api/session'); await req('POST', '/api/register', { email: '
 
 for (const [text, agent, card] of [
   ['Find a hospital near me', 'health', 'place'], ['My car won’t start', 'vehicle', 'place'], ['EMI on ₹30 lakh at 8.5% for 20 years', 'finance', 'emi'],
+  ['Restaurants near me', 'daily', 'place'], ['Grocery stores near me', 'daily', 'place'],
   ['Photosynthesis Hindi mein samjhao', 'tutor', 'quiz'], ['Remind me to pay rent on the 1st at 10 am', 'daily', 'reminder'],
 ]) test(`demo story: ${text}`, async () => {
   const e = await ask(await open(), text)
@@ -35,6 +36,20 @@ test('demo call to a garage reports back about the garage', async () => {
     await new Promise(r => setTimeout(r, 100))
   }
   assert.fail('no summary arrived')
+})
+test('demo search finds PGs, calls them and ranks the answers', async () => {
+  let x = JSON.parse(await req('POST', '/api/investigations', { goal: 'Need a 2-sharing PG in Koramangala under ₹15,000 with food' }))
+  x = JSON.parse(await req('POST', `/api/investigations/${x.id}/run`))
+  assert.deepEqual(x.contacts.map((c: any) => [c.name, !!c.phone]), [['Marigold Demo PG', true], ['Blue Door Demo Stay', true], ['Quiet Lane Demo Hostel', false]])
+  await req('POST', `/api/investigations/${x.id}/launch`)
+  for (let i = 0; i < 100 && x.status !== 'completed'; i++) { await new Promise(r => setTimeout(r, 100)); x = JSON.parse(await req('GET', `/api/investigations/${x.id}`)) }
+  assert.equal(x.status, 'completed'); assert.equal(x.report.ranked.length, 2); assert.match(x.report.summary, /Marigold/); assert.equal(x.calls[0].transcript.filter((t: any) => !t.ai).length, 2)
+})
+test('demo search follows what was asked for, not only PGs', async () => {
+  const find = async (goal: string) => { const x = JSON.parse(await req('POST', '/api/investigations', { goal })); return JSON.parse(await req('POST', `/api/investigations/${x.id}/run`)).contacts.map((c: any) => c.name) }
+  assert.deepEqual(await find('Need a grocery store in Sector 62, Noida that delivers'), ['Fresh Basket Demo Store', 'Daily Demo Kirana'])
+  assert.deepEqual(await find('Need a restaurant for dinner in Sector 62'), ['Tamarind Demo Kitchen', 'Corner Demo Cafe'])
+  assert.deepEqual(await find('Need a piano tuner in Sector 62'), [], 'nothing made up for a kind the demo has no data for')
 })
 test('demo mode makes an agent that remembers and checks in', async () => {
   const draft = JSON.parse(await req('POST', '/api/agents/draft', { idea: 'A gym buddy who won’t let me skip' })); assert.equal(draft.name, 'Pehelwan')
