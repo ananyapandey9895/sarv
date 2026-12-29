@@ -5,7 +5,8 @@ export interface Contact { phone: string; name: string; source: string }
 export interface Place { type: 'place'; name: string; category: string; address?: string; distanceKm?: number; phone?: string; website?: string; rating?: number; ratings?: number; hours?: string; mapsUrl: string; lat: number; lon: number; source: string }
 export type Card =
   | Place
-  | { type: 'link'; kind: 'property' | 'job' | 'web' | 'official'; title: string; url: string; site: string; snippet?: string; price?: string; priceNote?: string; image?: string; meta?: string; source: string }
+  | { type: 'link'; kind: 'property' | 'job' | 'web' | 'official'; title: string; url: string; site: string; snippet?: string; price?: string; priceNote?: string; image?: string; meta?: string; /** The only number on the page. */ phone?: string; source: string }
+  | { type: 'compare'; id: string; goal: string }
   | { type: 'weather'; place: string; now: string; days: { date: string; min: number; max: number; rainMm: number; rainChance: number }[]; source: string }
   | { type: 'route'; from: string; to: string; km: number; minutes: number; mapsUrl: string; source: string }
   | { type: 'emi'; principal: number; rate: number; months: number; emi: number; interest: number; total: number }
@@ -18,7 +19,7 @@ export type Card =
   | { type: 'file'; id: string; name: string; cut: boolean }
   | { type: 'memory'; id: string; text: string }
 export type CallMode = 'ai_task' | 'bridge' | 'transfer'
-export interface CallRequest { mode: CallMode; to: string; name: string; purpose: string; share: string[]; source: string; language: string }
+export interface CallRequest { mode: CallMode; to: string; name: string; purpose: string; share: string[]; source: string; language: string; /** The name the AI caller uses. */ caller?: string; questions?: string[]; record?: boolean }
 export interface Conversation { id: string; user_id: string; agent_id: string; pinned: boolean; title: string; language: string; location: Loc | null; updated: string }
 export interface ToolCtx { user: User; conv: Conversation; channel: Channel; agentId: string; language: string; userText: string; signal?: AbortSignal; live?: { callId: string; canTransfer: boolean }; depth: number }
 export interface ToolResult { data: unknown; cards?: Card[]; contacts?: Contact[]; handoff?: string; spokenConfirm?: CallRequest & { id: string } }

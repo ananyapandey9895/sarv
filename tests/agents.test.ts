@@ -17,7 +17,7 @@ test('one sentence becomes an agent, bad model output is tidied, and a refused i
   const c = await Client.guest()
   state.chat = () => ({ json: { ok: true, problem: '', name: 'Dadi', tagline: 'Recipes', tone: 'grumpy', instructions: 'You cook.', greeting: 'Beta?', prompts: ['a', 'b', 'c', 'd', 'e'], skills: ['web', 'rm -rf'] } })
   const d = (await c.req('POST', '/api/agents/draft', { idea: 'my dadi who cooks' })).data
-  assert.equal(d.tone, 'warm'); assert.deepEqual(d.skills, ['web']); assert.equal(d.prompts.length, 3); assert.deepEqual(d.face, faceFrom('my dadi who cooks'))
+  assert.equal(d.tone, 'warm'); assert.deepEqual(d.skills, ['calls', 'web']); assert.equal(d.prompts.length, 3); assert.deepEqual(d.face, faceFrom('my dadi who cooks'))
   assert.equal((await c.req('POST', '/api/agents', d)).status, 200, 'a draft can be saved as it is')
   const changed = (await c.req('POST', '/api/agents/draft', { idea: 'funnier', current: { ...d, callsYou: 'Raja' } })).data
   assert.equal(changed.callsYou, 'Raja'); assert.deepEqual(changed.face, d.face)

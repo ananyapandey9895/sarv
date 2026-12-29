@@ -8,7 +8,7 @@ const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./,
 export async function webSearch(query: string, domains: string[] = [], max = 6): Promise<Hit[]> {
   if (!config.tavilyKey) throw new NotConfigured('Live web search is not set up on this server (TAVILY_API_KEY is missing).')
   return cached(`t:${query}|${domains}|${max}`, 9e5, async () => {
-    const r = await fetch('https://api.tavily.com/search', {
+    const r = await fetch(`${config.tavilyUrl}/search`, {
       method: 'POST', headers: { authorization: `Bearer ${config.tavilyKey}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(20_000),
       body: JSON.stringify({ query, max_results: max, country: 'india', ...(domains.length ? { include_domains: domains } : {}) }),
     })
@@ -17,6 +17,15 @@ export async function webSearch(query: string, domains: string[] = [], max = 6):
     return j.results.filter(x => /^https?:/.test(x.url)).map(x => ({ title: x.title, url: x.url, content: String(x.content ?? '').slice(0, 900), site: host(x.url), images: (x.images ?? []).map((i: any) => i.url ?? i).filter((i: unknown) => typeof i === 'string') }))
   })
 }
+/** The readable text of one page. The search service fetches it, so this server never opens links itself. */
+export const readPage = (url: string) => cached(`page:${url}`, 9e5, async () => {
+  if (!config.tavilyKey) throw new NotConfigured('Reading web pages is not set up on this server (TAVILY_API_KEY is missing).')
+  const r = await fetch(`${config.tavilyUrl}/extract`, { method: 'POST', headers: { authorization: `Bearer ${config.tavilyKey}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(30_000), body: JSON.stringify({ urls: [url] }) })
+  if (!r.ok) throw new Error(`The page reader returned ${r.status}`)
+  const text = String((await r.json() as any).results?.[0]?.raw_content ?? '')
+  if (!text.trim()) throw new Error('That page could not be read.')
+  return { text: text.slice(0, 30_000), site: host(url) }
+})
 export const GOV = ['gov.in', 'nic.in', 'india.gov.in', 'myscheme.gov.in', 'pib.gov.in']
 export const PROPERTY = ['99acres.com', 'magicbricks.com', 'housing.com', 'nobroker.in', 'squareyards.com', 'makaan.com', 'commonfloor.com']
 

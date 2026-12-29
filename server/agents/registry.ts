@@ -4,7 +4,7 @@ export interface AgentDef {
   notice?: string
   tools: string[]; keywords: RegExp; instructions: string; voiceIntro: string
   /** Set on agents people make themselves. */
-  custom?: { tone: string; voice: string | null; callsYou: string | null; callPlaybook?: { goal: string; questions: string[]; share: string[]; stopConditions: string[]; success: string } }
+  custom?: { tone: string; voice: string | null; callsYou: string | null; skills: readonly string[]; callPlaybook?: { goal: string; questions: string[]; share: string[]; stopConditions: string[]; success: string } }
 }
 const agents = new Map<string, AgentDef>()
 /** Adding an agent takes one registerAgent call. The router, API and interface read from here. */

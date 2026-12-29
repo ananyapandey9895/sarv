@@ -17,7 +17,7 @@ export async function dispatchAgent(callId: string, token: string) {
 /** LiveKit as a telephony provider: an agent worker drives the Sarvam brain, LiveKit SIP carries the call. */
 export const livekitProvider: Provider = {
   name: 'livekit', get number() { return lk().number },
-  can: { inbound: true, aiOutbound: true, bridge: false, transfer: false, conference: false, whatsapp: false },
+  can: { inbound: true, aiOutbound: true, bridge: false, transfer: false, conference: false, whatsapp: false, record: false },
   dialAi: async (to, callId, token) => {
     const room = roomFor(callId)
     // Join the room from this process first, so the agent is live before the callee answers.
