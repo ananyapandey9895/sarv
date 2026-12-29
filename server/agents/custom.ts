@@ -96,7 +96,7 @@ export async function claimCheckins(at = Date.now()) {
 }
 
 // ---- turning one sentence into an agent
-export async function draftAgent(idea: string, current?: AgentDraft): Promise<AgentDraft> {
+export async function draftAgent(idea: string, current?: AgentDraft, language = 'auto'): Promise<AgentDraft> {
   type Out = { ok: boolean; problem: string; name: string; tagline: string; tone: Tone; instructions: string; greeting: string; prompts: string[]; skills: Skill[]; callPlaybook: CallPlaybook }
   const text = { type: 'string' }
   const r = await chatJson<Out>({
@@ -110,7 +110,7 @@ export async function draftAgent(idea: string, current?: AgentDraft): Promise<Ag
 - prompts: exactly 3 things the person might say to it, each under 9 words.
 - callPlaybook: a concrete phone plan with a goal, 2 to 5 questions, exact details it may share, stopConditions, and a measurable success signal.
 - skills: choose the useful skills, and always include calls. Every Yapper is a calling agent: it should do the job in chat, prepare a specific phone task when talking to a real person would help, and wait for the maker's approval before dialing. ${SKILL_IDS.map(s => `${s}: ${SKILLS[s].label}`).join('; ')}.
-Write tagline, greeting and prompts in the language and script the person used. Write instructions in English.
+Write tagline, greeting and prompts in ${language === 'auto' ? 'the language and script the person used' : `the selected language (${language})`}. Write instructions in English.
 Set ok to false, with a one-sentence problem, if the idea is to impersonate a real person, deceive, harass or harm someone, or is sexual. Otherwise ok is true and problem is empty.` },
       { role: 'user', content: current ? `The agent today:\n${JSON.stringify({ name: current.name, tagline: current.tagline, tone: current.tone, instructions: current.instructions, greeting: current.greeting, prompts: current.prompts, skills: current.skills, callPlaybook: current.callPlaybook })}\n\nChange only what this asks for and keep the rest:\n${idea}` : `Idea:\n${idea}` }],
     schema: { name: 'agent_draft', schema: { type: 'object', additionalProperties: false, required: ['ok', 'problem', 'name', 'tagline', 'tone', 'instructions', 'greeting', 'prompts', 'skills', 'callPlaybook'], properties: { ok: { type: 'boolean' }, problem: text, name: text, tagline: text, tone: { type: 'string', enum: TONE_IDS }, instructions: text, greeting: text, prompts: { type: 'array', items: text }, skills: { type: 'array', items: { type: 'string', enum: SKILL_IDS } }, callPlaybook: { type: 'object', additionalProperties: false, required: ['goal', 'questions', 'share', 'stopConditions', 'success'], properties: { goal: text, questions: { type: 'array', items: text }, share: { type: 'array', items: text }, stopConditions: { type: 'array', items: text }, success: text } } } } },
