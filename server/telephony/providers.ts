@@ -1,10 +1,11 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { config } from '../config.ts'
+import { livekitProvider, livekitReady, missingLivekit } from '../livekit/provider.ts'
 import { log } from '../log.ts'
 
 export interface Capabilities { inbound: boolean; aiOutbound: boolean; bridge: boolean; transfer: boolean; conference: boolean; whatsapp: boolean; record: boolean }
 export interface Provider {
-  name: 'twilio' | 'exotel'; number: string; can: Capabilities
+  name: 'twilio' | 'exotel' | 'livekit'; number: string; can: Capabilities
   /** Rings a number and connects it to our AI voice stream. */
   dialAi(to: string, callId: string, token: string, record?: boolean): Promise<string>
   /** Rings the user, then dials the business and joins the two. */
@@ -88,6 +89,8 @@ const exotelProvider: Provider = {
   },
 }
 export function provider(): Provider | null {
+  // LiveKit reaches its server over LIVEKIT_URL, so it needs no public https webhook address.
+  if (config.telephony === 'livekit' && livekitReady()) return livekitProvider
   if (!/^https:/.test(config.publicUrl) && !process.env.NO_DOTENV) return null
   if (config.telephony === 'twilio' && config.twilio.sid && config.twilio.token && config.twilio.number) return twilioProvider
   if (config.telephony === 'exotel' && config.exotel.sid && config.exotel.key && config.exotel.token && config.exotel.number) return exotelProvider
@@ -95,6 +98,7 @@ export function provider(): Provider | null {
 }
 export const whatsappReady = () => !!(config.twilio.sid && config.twilio.token && config.twilio.whatsapp && config.publicUrl)
 export function missingTelephony(): string[] {
+  if (config.telephony === 'livekit') return missingLivekit()
   const need: [string, string][] = config.telephony === 'exotel'
     ? [['PUBLIC_URL', config.publicUrl], ['EXOTEL_ACCOUNT_SID', config.exotel.sid], ['EXOTEL_API_KEY', config.exotel.key], ['EXOTEL_API_TOKEN', config.exotel.token], ['EXOTEL_PHONE_NUMBER', config.exotel.number]]
     : [['TELEPHONY_PROVIDER', config.telephony], ['PUBLIC_URL', config.publicUrl], ['TWILIO_ACCOUNT_SID', config.twilio.sid], ['TWILIO_AUTH_TOKEN', config.twilio.token], ['TWILIO_PHONE_NUMBER', config.twilio.number]]

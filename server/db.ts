@@ -1,7 +1,7 @@
-import { errText, log } from './log.ts'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { config } from './config.ts'
+import { errText, log } from './log.ts'
 
 type Row = Record<string, any>
 let run: (sql: string, params?: unknown[]) => Promise<Row[]>
@@ -66,11 +66,24 @@ export async function initDb(dir = config.dataDir) {
     await pool.query(SCHEMA)
   } else {
     const { PGlite } = await import('@electric-sql/pglite')
-    if (dir !== 'memory://') mkdirSync(dir, { recursive: true })
-    const lite = new PGlite(dir)
-    run = async (s, p) => (await lite.query(s, p as any[])).rows as Row[]
-    closeFn = () => lite.close()
-    await lite.exec(SCHEMA)
+    const open = async () => {
+      if (dir !== 'memory://') mkdirSync(dir, { recursive: true })
+      const lite = new PGlite(dir)
+      await lite.exec(SCHEMA) // forces init; throws here if the data dir is corrupt
+      return lite
+    }
+    let lite
+    try { lite = await open() }
+    catch (e) {
+      // A hard-killed process can leave the embedded database half-written. Set it aside and start fresh so the app still boots.
+      if (dir === 'memory://' || !existsSync(dir)) throw e
+      const backup = `${dir}.corrupt-${Date.now()}`
+      log('error', 'db.corrupt.reset', { dir, backup, e: String(e).slice(0, 160) })
+      renameSync(dir, backup)
+      lite = await open()
+    }
+    run = async (s, p) => (await lite!.query(s, p as any[])).rows as Row[]
+    closeFn = () => lite!.close()
   }
   await migrate()
 }

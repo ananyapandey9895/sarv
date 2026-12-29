@@ -83,7 +83,8 @@ function Action({ c, status }: { c: Card; status?: string }) {
         !st.telephony.provider ? <><p className="text-muted">Phone calling isn’t connected on this server, but you can dial them yourself.</p><div><a className="btn-booth" href={`tel:${k.to}`}><Phone className="size-4" aria-hidden />Dial it myself</a></div></>
         : user.isGuest ? <div><button className="btn-booth" onClick={() => go('/settings')}>Sign in to call</button></div>
         : <div className="flex flex-wrap gap-2"><button className="btn-booth" disabled={busy} onClick={approve}>{busy ? 'Placing call' : 'Yes, call now'}</button><button className="btn-line" disabled={busy} onClick={() => { setS('cancelled'); void api('POST', `/actions/${c.id}/cancel`) }}>Don’t call</button></div>
-      ) : <p className="font-semibold" role="status">{cur === 'approved' ? (call ? CALL_STATUS[call.status] ?? call.status : 'Approved') + (call?.error ? `. ${call.error}` : '') : cur === 'cancelled' ? 'You chose not to call.' : cur === 'replaced' ? 'Replaced by a newer request.' : 'This request expired. Ask again to call.'}</p>}
+      ) : <><p className="font-semibold" role="status">{cur === 'approved' ? (call ? CALL_STATUS[call.status] ?? call.status : 'Approved') + (call?.error ? `. ${call.error}` : '') : cur === 'cancelled' ? 'You chose not to call.' : cur === 'replaced' ? 'Replaced by a newer request.' : 'This request expired. Ask again to call.'}</p>
+        {call?.transcript && call.transcript.length > 0 && <dl className="mt-1 grid gap-2 border-t-3 border-line pt-3" aria-label="Live transcript">{call.transcript.map((t, i) => <div key={i} className="grid gap-0.5"><dt className="text-sm font-semibold text-muted">{t.who}</dt><dd>{t.text}</dd></div>)}</dl>}</>}
     </section>
   )
 }

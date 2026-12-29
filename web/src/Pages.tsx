@@ -12,7 +12,7 @@ import { CALL_STATUS, useApp, useOpen } from './ui'
 const IDEAS = ['A gym buddy who won’t let me skip', 'My dadi, teaching me her recipes in Hinglish', 'Someone to quiz me for UPSC every night', 'A trip planner for broke weekends from Delhi', 'A calm friend for when I overthink']
 /** The app's first screen. Opens on asking, or on making an agent at /make. */
 export function Home({ start }: { start: 'make' | 'ask' }) {
-  const app = useApp(), open = useOpen(), { status, agents } = app, [mode, setMode] = useState<'make' | 'ask'>(start), [text, setText] = useState(''), [n, setN] = useState(0)
+  const app = useApp(), open = useOpen(), { status, agents } = app, [mode, setMode] = useState<'make' | 'ask'>(start), [text, setText] = useState(''), [n, setN] = useState(0), [name, setName] = useState('')
   // With nothing typed, the face cycles through the ideas. Once typing starts, every letter changes it.
   useEffect(() => { if (text || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const t = setInterval(() => setN(x => (x + 1) % IDEAS.length), 2600); return () => clearInterval(t) }, [!text])
   // Adding a file starts the chat it will be asked about in.
@@ -29,9 +29,12 @@ export function Home({ start }: { start: 'make' | 'ask' }) {
           <h1 className="text-[clamp(2.75rem,8vw,5.25rem)] leading-[0.92] font-bold">{first}<br /><span className="text-link">{second}</span></h1>
           <p className="max-w-xl text-lg">{line}</p>
           <div className="flex flex-wrap gap-2">{tab('ask', 'Just ask something')}{tab('make', 'Make an agent')}</div>
-          <div>{mode === 'make' ? <Composer key="make" autoFocus onText={setText} onSend={make} sendLabel="Make it" language={app.language} placeholder={IDEAS[n]} /> : <Composer key="ask" onText={setText} chat={startChat} onSend={async (t, file) => open('auto', { text: t, file }, file && await chat.current)} onVoice={() => open('auto', { voice: true })} language={app.language} placeholder="Ask anything" />}</div>
-          {mode === 'make' ? <div className="flex flex-wrap gap-2">{IDEAS.map(i => <button key={i} className="btn h-auto bg-raised px-4 py-2 text-left font-normal whitespace-normal hover:bg-pale" onClick={() => make(i)}>{i}</button>)}</div>
-            : <div className="flex flex-wrap gap-2"><LanguagePicker value={app.language} onChange={app.setLanguage} /><LocationPicker value={app.location} onChange={app.setLocation} />{status.telephony.provider && <a className="btn-line tabular-nums" href={`tel:${status.telephony.number}`}><Phone className="size-4" aria-hidden />{prettyPhone(status.telephony.number)}</a>}</div>}
+          <div>{mode === 'make' ? <div className="grid gap-3">
+            <input aria-label="Agent name" className="field" placeholder="Name your agent (optional), e.g. PG Finder" maxLength={40} value={name} onChange={e => setName(e.target.value)} />
+            <Composer key="make" big autoFocus onText={setText} onSend={t => make(name.trim() ? `${t}\n\nPlease name the agent “${name.trim()}”.` : t)} sendLabel="Make it" language={app.language} placeholder="What should it do? e.g. Find a PG near Indiranagar under ₹15,000, then call the listings to check rent, deposit and availability." />
+            <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">Language</span><LanguagePicker value={app.language} onChange={app.setLanguage} /></div>
+          </div> : <Composer key="ask" onText={setText} chat={startChat} onSend={async (t, file) => open('auto', { text: t, file }, file && await chat.current)} onVoice={() => open('auto', { voice: true })} language={app.language} placeholder="Ask anything" />}</div>
+          {mode === 'ask' && <div className="flex flex-wrap gap-2"><LanguagePicker value={app.language} onChange={app.setLanguage} /><LocationPicker value={app.location} onChange={app.setLocation} />{status.telephony.provider && <a className="btn-line tabular-nums" href={`tel:${status.telephony.number}`}><Phone className="size-4" aria-hidden />{prettyPhone(status.telephony.number)}</a>}</div>}
           {!status.services.sarvam && <p role="alert">Agents can’t answer yet. Add <code className="font-mono">SARVAM_API_KEY</code> to the server’s <code className="font-mono">.env</code> file and restart it.</p>}
         </div>
         <FaceArt face={faceFrom(text.trim() || IDEAS[n])} look className="size-80 self-end max-xl:hidden" />
@@ -45,7 +48,6 @@ export function Home({ start }: { start: 'make' | 'ask' }) {
       </section>}
       <section className="grid gap-4"><h2 className="text-3xl font-bold">Ready when you are</h2><p className="max-w-2xl text-muted">Specialists for everyday needs. Ask in your own language and the right one answers.</p>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{status.agents.map(a => <li key={a.id}><button className="flex h-full panel w-full items-center gap-4 p-4 text-left hover:bg-pale" onClick={() => open(a.id)} aria-label={`Chat with ${a.name}`}><AgentFace agent={a} size="md" /><span><strong className="block">{a.name}</strong><span className="line-clamp-2 block text-sm text-muted">{a.description}</span></span></button></li>)}</ul></section>
-      <section className="flex flex-wrap items-center gap-3 pb-6" aria-label="Emergency numbers"><p className="font-semibold">In an emergency, dial from your own phone</p><a className="btn-alert" href="tel:112"><Phone className="size-4" aria-hidden />112</a><a className="btn-alert" href="tel:108"><Phone className="size-4" aria-hidden />108 ambulance</a></section>
     </div></div>
   )
 }
