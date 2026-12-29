@@ -4,3 +4,11 @@ data
 web/dist
 .DS_Store
 *.log
+
+# Demo recording assets (kept local, never committed)
+DEMO-SCRIPT.md
+docs/shots/
+scripts/shots.mjs
+*.mp4
+*.mov
+*.wav

@@ -53,6 +53,15 @@ services:
         sync: false
       - key: LIVEKIT_AGENT_NAME
         value: yapper-agent
+      - key: TELEPHONY_PROVIDER
+        value: livekit
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=450
+      # SIP trunk for real calls. Fill these in the dashboard (sync:false = not committed):
+      - key: LIVEKIT_SIP_TRUNK_ID
+        sync: false
+      - key: LIVEKIT_SIP_NUMBER
+        sync: false
       - key: GOOGLE_PLACES_API_KEY
         sync: false
       - key: TAVILY_API_KEY
