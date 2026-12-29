@@ -32,6 +32,7 @@ export function AgentPage({ id }: { id: string }) {
       <div className="grid gap-6 md:grid-cols-2 md:items-start">
         <Memories agent={a} />
         {a.mine ? <div className="grid gap-6">
+          {a.callPlaybook && <CallPlan playbook={a.callPlaybook} />}
           <section className="panel grid gap-3 p-5"><h2 className="text-2xl font-bold">Check-ins</h2><p>{a.checkin ? `${checkinText(a.checkin)}. ${a.checkin.about}` : `${a.name} waits for you to write first.`}</p><div className="flex flex-wrap gap-2"><button className="btn-line" disabled={busy} onClick={checkin}><BellRing className="size-4" aria-hidden />{busy ? 'One moment' : 'Check in on me now'}</button>{!a.checkin && <button className="btn-line" onClick={() => app.go(`/a/${id}/edit`)}>Set a time</button>}</div></section>
           <section className="panel grid gap-3 p-5"><h2 className="text-2xl font-bold">Share it</h2><Toggle on={a.shared!} disabled={busy} onChange={shared => run(async () => setA(await api('PATCH', '/agents/' + id, { shared })))} label="Anyone with the link can meet it" hint="They can chat with it and copy it, including its instructions. They never see your chats or what it remembers about you." />{a.shared && <div><button className="btn-booth" onClick={copyLink}><Copy className="size-4" aria-hidden />Copy link</button></div>}</section>
           <div><button className="btn-line" disabled={busy} onClick={remove}><Trash2 className="size-4" aria-hidden />Delete {a.name}</button></div>
@@ -39,6 +40,10 @@ export function AgentPage({ id }: { id: string }) {
       </div>
     </div></div>
   )
+}
+function CallPlan({ playbook }: { playbook: NonNullable<Agent['callPlaybook']> }) {
+  const list = (items: string[]) => items.length ? <ul className="grid gap-1 pl-5 list-disc">{items.map((item, i) => <li key={`${item}-${i}`}>{item}</li>)}</ul> : <p className="text-muted">Not set yet.</p>
+  return <section className="panel grid gap-4 p-5"><div><h2 className="text-2xl font-bold">Phone job</h2><p className="text-muted">The plan this Yapper follows when you approve a call.</p></div><div><h3 className="font-bold">Goal</h3><p>{playbook.goal || 'Not set yet.'}</p></div><div><h3 className="font-bold">Questions</h3>{list(playbook.questions)}</div><div><h3 className="font-bold">May share</h3>{list(playbook.share)}</div><div><h3 className="font-bold">Stop conditions</h3>{list(playbook.stopConditions)}</div><div><h3 className="font-bold">Success</h3><p>{playbook.success || 'Not set yet.'}</p></div></section>
 }
 function Memories({ agent }: { agent: Agent }) {
   const { toast } = useApp(), [list, setList] = useState<{ id: string; text: string }[] | null>(null), [text, setText] = useState('')

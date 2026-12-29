@@ -36,7 +36,7 @@ create index if not exists calls_user on calls(user_id, created desc);
 create table if not exists reminders(id text primary key, user_id text not null references users(id) on delete cascade, text text not null, due timestamptz not null, done boolean not null default false);
 create table if not exists agents(
   id text primary key, user_id text not null references users(id) on delete cascade, name text not null, tagline text not null default '', tone text not null, instructions text not null, greeting text not null,
-  prompts jsonb not null default '[]', skills jsonb not null default '[]', voice text, calls_you text, face jsonb not null, shared boolean not null default false, checkin jsonb, checkin_last text,
+  prompts jsonb not null default '[]', skills jsonb not null default '[]', voice text, calls_you text, face jsonb not null, call_playbook jsonb not null default '{}', shared boolean not null default false, checkin jsonb, checkin_last text,
   created timestamptz not null default now(), updated timestamptz not null default now());
 create index if not exists agents_user on agents(user_id, updated desc);
 create table if not exists memories(id text primary key, agent_id text not null references agents(id) on delete cascade, user_id text not null references users(id) on delete cascade, text text not null, created timestamptz not null default now());
@@ -63,6 +63,8 @@ export async function initDb(dir = config.dataDir) {
 }
 /** The vehicle agent used to have the id "auto", which also means "no agent chosen yet". Safe to run again. */
 export async function migrate() {
+  await q(`alter table agents add column if not exists call_playbook jsonb not null default '{}'`)
+  await q(`update agents set call_playbook=jsonb_build_object('goal','', 'questions', jsonb_build_array(), 'share', jsonb_build_array(), 'stopConditions', jsonb_build_array('The person asks not to be called again.', 'The purpose is complete or the person is unavailable.'), 'success','') where call_playbook='{}'::jsonb`)
   await q(`update conversations c set agent_id='vehicle' where agent_id='auto' and exists(select 1 from messages m where m.conversation_id=c.id and m.agent_id='auto')`)
   await q(`update messages set agent_id='vehicle' where agent_id='auto'`)
   await q(`update metrics set agent_id='vehicle' where agent_id='auto'`)
