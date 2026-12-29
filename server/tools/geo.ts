@@ -69,6 +69,9 @@ export const CATEGORIES: Record<string, { osm: string[]; q: string }> = {
   parking: { osm: ['["amenity"="parking"]["name"]'], q: 'parking' },
   vehicle_rental: { osm: ['["amenity"~"^(car_rental|motorcycle_rental|bicycle_rental|taxi)$"]'], q: 'car bike rental taxi' },
   event_venue: { osm: ['["amenity"~"^(events_venue|community_centre)$"]'], q: 'banquet hall event venue' },
+  pet_shop: { osm: ['["shop"~"^(pet|pet_grooming)$"]'], q: 'pet shop' },
+  florist: { osm: ['["shop"="florist"]'], q: 'florist' },
+  caterer: { osm: ['["craft"="caterer"]'], q: 'catering service' },
   toilet: { osm: ['["amenity"="toilets"]'], q: 'public toilet' },
   salon: { osm: ['["shop"~"^(hairdresser|beauty)$"]'], q: 'salon' }, gym: { osm: ['["leisure"="fitness_centre"]'], q: 'gym' }, courier: { osm: ['["amenity"="post_office"]', '["office"="courier"]'], q: 'courier service' },
 }
@@ -113,6 +116,13 @@ export async function findPlaces(category: string, near: Loc, o: { query?: strin
   })
 }
 const order = (phoneFirst?: boolean) => (a: Place, b: Place) => (phoneFirst ? Number(!a.phone) - Number(!b.phone) : 0) || a.distanceKm! - b.distanceKm!
+/** The nearest places, but always with a couple that can be called when the area has any. */
+const pick = (all: Place[], limit: number, phoneFirst?: boolean) => {
+  const sorted = all.sort(order(phoneFirst)), top = sorted.slice(0, limit), need = Math.min(2, limit) - top.filter(p => p.phone).length
+  const extra = need > 0 ? sorted.slice(limit).filter(p => p.phone).slice(0, need) : []
+  for (const _ of extra) top.splice(top.findLastIndex(p => !p.phone), 1)
+  return [...top, ...extra]
+}
 async function google(textQuery: string, category: string, near: Loc, radius: number, limit: number, o: { phoneFirst?: boolean; sort?: 'distance' | 'rating'; openNow?: boolean }): Promise<Place[]> {
   const F = ['displayName', 'formattedAddress', 'location', 'internationalPhoneNumber', 'websiteUri', 'rating', 'userRatingCount', 'googleMapsUri', 'currentOpeningHours.openNow', 'businessStatus']
   const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
@@ -128,25 +138,32 @@ async function google(textQuery: string, category: string, near: Loc, radius: nu
     lat: p.location.latitude, lon: p.location.longitude, distanceKm: +km(near, { lat: p.location.latitude, lon: p.location.longitude }).toFixed(1), source: 'Google Places',
   })).filter(p => p.distanceKm! <= radius / 1000 * 1.5).sort(o.sort === 'rating' ? (a, b) => rank(b) - rank(a) : order(o.phoneFirst)).slice(0, limit)
 }
+/** After every map server has failed, searches fail at once for a short while instead of making people wait again. */
+let mapDown = 0
 async function overpass(category: string, filters: string[], near: Loc, radius: number, limit: number, phoneFirst?: boolean): Promise<Place[]> {
-  const body = new URLSearchParams({ data: `[out:json][timeout:20];(${filters.map(f => `nwr${f}(around:${radius},${near.lat},${near.lon});`).join('')});out center tags ${phoneFirst ? 600 : 150};` })
+  const body = new URLSearchParams({ data: `[out:json][timeout:20];(${filters.map(f => `nwr${f}(around:${radius},${near.lat},${near.lon});`).join('')});out center tags 600;` })
+  if (Date.now() < mapDown) throw new Error('Place search is busy right now. Try again in half a minute.')
   let last: unknown
+  const end = Date.now() + 20_000
   for (const url of [...config.overpassUrls, config.overpassUrls[0]]) {
+    const left = end - Date.now()
+    if (left < 1000) break
     try {
-      const r = await fetch(url, { method: 'POST', headers: { 'user-agent': USER_AGENT }, body, signal: AbortSignal.timeout(20_000) })
+      const r = await fetch(url, { method: 'POST', headers: { 'user-agent': USER_AGENT }, body, signal: AbortSignal.timeout(Math.min(left, 12_000)) })
       if (!r.ok) throw new Error(`Overpass returned ${r.status}`)
       const j = await r.json() as { elements: any[] }
       const seen = new Set<string>()
-      return j.elements.flatMap((e): Place[] => {
+      return pick(j.elements.flatMap((e): Place[] => {
         const t = e.tags ?? {}, lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon, name = t['name:en'] ?? t.name ?? t.brand
         if (!name || lat == null || seen.has(name + lat.toFixed(2))) return []
         seen.add(name + lat.toFixed(2))
         const address = t['addr:full'] ?? ([t['addr:housenumber'], t['addr:street'], t['addr:suburb'], t['addr:city'], t['addr:postcode']].filter(Boolean).join(', ') || undefined)
         return [{ type: 'place', name, category, address, phone: normPhone(t.phone ?? t['contact:phone'] ?? t['contact:mobile']), website: t.website ?? t['contact:website'], hours: t.opening_hours,
           mapsUrl: `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`, lat, lon, distanceKm: +km(near, { lat, lon }).toFixed(1), source: 'OpenStreetMap' }]
-      }).sort(order(phoneFirst)).slice(0, limit)
+      }), limit, phoneFirst)
     } catch (e) { last = e; log('warn', 'places.overpass', { e: errText(e) }) }
   }
+  mapDown = Date.now() + 30_000
   throw new Error(`Place search is unavailable right now (${errText(last)}).`)
 }
 

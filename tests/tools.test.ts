@@ -28,6 +28,11 @@ test('any kind of place can be searched, with map tags checked and a name search
   assert.match((await use('find_places', {})).told, /category or a query/)
   assert.match((await use('find_places', { category: 'restaurant', query: 'vegan restaurant', open_now: true })).told, /cannot check for .*vegan.*cannot check what is open/)
 })
+test('repeated searches show each place once', async () => {
+  const c = await Client.guest(), conv = await c.conv({ agent: 'daily' }); await c.req('PATCH', `/api/conversations/${conv}`, loc)
+  state.chat = b => lastRole(b) === 'tool' ? { text: 'Done.' } : { tools: [['find_places', { category: 'hospital' }], ['find_places', { category: 'hospital', with_phone: true }]] }
+  const names = (await c.say(conv, 'hospitals')).cards.map(x => x.name); assert.equal(new Set(names).size, names.length); assert.ok(names.length)
+})
 test('sources that are not connected are named to the model and in the status', async () => {
   const r = await use('calculate', { expression: '1+1' }), sys = state.chats.at(-1).messages[0].content
   assert.match(sys, /NOT CONNECTED ON THIS SERVER: [^\n]*web_search/)
