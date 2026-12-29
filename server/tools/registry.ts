@@ -78,14 +78,14 @@ const pageContacts = (hits: Hit[]): Contact[] => hits.flatMap(h => { const phone
 registerTool({
   name: 'find_places', description: 'Find any kind of real place, shop, business or local service near a location, with address, distance, and phone, rating and hours when a source lists them.',
   schema: z.object({
-    category: z.enum(Object.keys(CATEGORIES) as [string, ...string[]]).optional().describe('Use when one fits exactly. Otherwise leave it out and fill in query and osm_tags.'), near,
+    category: z.enum(Object.keys(CATEGORIES) as [string, ...string[]]).optional().describe('Use only when it is exactly what they asked for, not something close. Otherwise leave it out and fill in query and osm_tags.'), near,
     query: z.string().max(100).optional().describe('What to look for in English, with any specifics: "vegetarian restaurant", "florist", "piano teacher", "wedding photographer"'),
     osm_tags: z.array(z.string().max(60)).max(4).optional().describe('When no category fits: the closest OpenStreetMap tags, e.g. ["shop=florist"], ["craft=photographer"]'),
-    sort: z.enum(['distance', 'rating']).optional().describe('rating when they want the best or top ones'), open_now: z.boolean().optional(), radius_km: z.number().min(1).max(40).optional(),
+    sort: z.enum(['distance', 'rating']).optional().describe('rating when they want the best or top ones'), open_now: z.boolean().optional(), with_phone: z.boolean().optional().describe('true when they want to call: lists places with a phone number first'), radius_km: z.number().min(1).max(40).optional(),
   }).refine(a => a.category || a.query || a.osm_tags?.length, 'Give a category or a query.'),
   run: async (a, c) => {
     const l = await locate(a.near, c)
-    const r = await findPlaces(a.category ?? '', l, { query: a.query, osm: a.osm_tags, sort: a.sort, openNow: a.open_now, radiusKm: a.radius_km })
+    const r = await findPlaces(a.category ?? '', l, { query: a.query, osm: a.osm_tags, sort: a.sort, openNow: a.open_now, phoneFirst: a.with_phone, radiusKm: a.radius_km })
     return {
       data: { near: l.label, source: r.source, note: r.note, results: r.places.map((p, i) => ({ n: i + 1, name: p.name, address: p.address, km: p.distanceKm, phone: p.phone ?? 'not listed', rating: p.rating, ratings: p.ratings, hours: p.hours, website: p.website })), ...(r.places.length ? {} : { message: 'No results. Say so. You may offer a wider radius.' }) },
       cards: r.places, contacts: r.places.filter(p => p.phone).map(p => ({ phone: p.phone!, name: p.name, source: p.source })),

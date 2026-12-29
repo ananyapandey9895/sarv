@@ -40,7 +40,7 @@ async function parse(goal: string): Promise<Parsed> {
 - requirement: what they need, in one plain sentence.
 - about: one short spoken sentence an assistant can open a call with, starting "I'm calling to ask about".
 - place: the area and city they named, e.g. "Koramangala, Bengaluru". Empty if none.
-- category: the closest kind of place. Use pg_hostel for a PG, hostel or shared room, and real_estate_broker for a flat or house. Use other if nothing fits.
+- category: only one that is exactly that kind of business. A restaurant is not a caterer, and a shop is not a repair service. Use pg_hostel for a PG, hostel or shared room, and real_estate_broker for a flat or house. Use other if nothing fits.
 - osm: up to 4 OpenStreetMap tags for that kind of place, like "shop=supermarket" or "craft=carpenter".
 - query: a short map search for the kind of business, without the place, e.g. "PG for men with food".
 - local_language: the language most people speak at that place. Use en if no place is given.
@@ -79,7 +79,7 @@ async function search(p: Parsed, near: Loc | null, fixed: string) {
   if (places.status === 'fulfilled') {
     if (places.value.note?.startsWith('Google')) notes.push(places.value.note)
     for (const x of places.value.places) leads.push({ id: id(), name: x.name, phone: callable(x.phone) ?? null, language: speak, why, selected: false, source: x.source, address: x.address, distanceKm: x.distanceKm, rating: x.rating, ratings: x.ratings, hours: x.hours, url: x.mapsUrl })
-    if (!config.googleKey) notes.push('These places come from OpenStreetMap, which lists few phone numbers. Adding a Google Places key finds many more.')
+    if (!config.googleKey) notes.push('These places come from OpenStreetMap, which lists few phone numbers. Adding a Google Places key finds many more.', `OpenStreetMap can’t confirm that each place fits “${what}”. Check the list before calling.`)
   } else notes.push(errText(places.reason))
   const listings: Listing[] = []
   if (pages.status === 'fulfilled') for (const h of pages.value) {
