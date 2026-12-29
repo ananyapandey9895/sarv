@@ -10,6 +10,7 @@ services:
     name: yapper-web
     runtime: docker
     dockerfilePath: ./Dockerfile
+    branch: akarsh-livekit-calling   # deploy code from the feature branch
     plan: starter            # required for the persistent disk below
     healthCheckPath: /
     autoDeploy: true
@@ -52,6 +53,7 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerCommand: npm run agent
+    branch: akarsh-livekit-calling   # deploy code from the feature branch
     plan: starter
     autoDeploy: true
     envVars:
