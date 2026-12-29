@@ -3,8 +3,15 @@
 # (the worker runs in the background; the web server is the foreground process,
 # so if it crashes Render restarts the container).
 #
-# Free tier limits: no persistent disk (the embedded PGlite DB resets on each
-# redeploy) and the service sleeps after ~15 min of inactivity.
+# The database is a free Render Postgres (offloaded from the process so the
+# web app + voice agent fit within the free tier's 512Mi RAM).
+#
+# Free tier limits: the service sleeps after ~15 min of inactivity, and the
+# free Postgres instance expires after 30 days.
+databases:
+  - name: yapper-db
+    plan: free
+
 services:
   - type: web
     name: yapper
@@ -20,6 +27,10 @@ services:
         value: 0.0.0.0
       - key: NODE_ENV
         value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: yapper-db
+          property: connectionString
       # PORT is provided by Render automatically; server reads it via config.port
       # ---- Fill these in the dashboard (sync:false = not committed to git):
       - key: SARVAM_API_KEY
