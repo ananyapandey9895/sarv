@@ -20,7 +20,8 @@ export const livekitProvider: Provider = {
   can: { inbound: true, aiOutbound: true, bridge: false, transfer: false, conference: false, whatsapp: false, record: false },
   dialAi: async (to, callId, token) => {
     const room = roomFor(callId)
-    // Join the room from this process first, so the agent is live before the callee answers.
+    // Join the room from this process first, so the agent is in place and listening before the
+    // callee answers. It holds its greeting until their audio arrives (see agent-session.ts).
     const { joinAsAgent } = await import('./agent-session.ts')
     await joinAsAgent(callId)
     const p = await sip().createSipParticipant(lk().sipTrunk, to, room, {

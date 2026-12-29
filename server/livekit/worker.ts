@@ -41,12 +41,15 @@ export default defineAgent({
 
     const bridge = new LivekitBridge(ctx.room)
     await bridge.publish()
-    const live = await attach(call, bridge.transport, AUDIO_CFG)
+    // Hold the greeting until the caller's audio track arrives (they answered); greeting into a
+    // still-ringing room plays into the void and throws off the playout timing for the rest of the call.
+    const live = await attach(call, bridge.transport, AUDIO_CFG, { deferGreet: true })
     bridge.played = id => live.session.played(id)
 
     const track = await waitForCallerAudio(ctx).catch(() => null)
     if (!track) return void live.session.close()
     bridge.listen(track, b64 => live.session.audio(b64))
+    live.greet()
 
     ctx.room.on(RoomEvent.Disconnected, () => live.session.close())
     ctx.room.on(RoomEvent.ParticipantDisconnected, () => { if (ctx.room.remoteParticipants.size === 0) live.session.close() })

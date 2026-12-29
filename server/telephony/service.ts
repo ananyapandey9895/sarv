@@ -154,10 +154,16 @@ export async function createWalkIn(): Promise<CallRow> {
 }
 
 const PIN_DIGITS = 4
-export interface LiveCall { session: VoiceSession; dtmf: (d: string) => void }
+export interface LiveCall { session: VoiceSession; dtmf: (d: string) => void; /** Speaks the opening line. Idempotent: only the first call does anything. */ greet: () => void }
 
-/** Attaches the AI to a connected phone line. */
-export async function attach(call: CallRow, transport: Transport, audio: { stt: any; tts: any }): Promise<LiveCall> {
+/**
+ * Attaches the AI to a connected phone line.
+ * On a stream that opens only once the callee answers (Twilio, Exotel) we greet right away.
+ * On LiveKit the agent joins the room while the phone is still ringing, so the caller passes
+ * `deferGreet` and calls `live.greet()` once the callee's audio track appears — i.e. they picked up.
+ * Greeting before that plays into an empty room and throws off every later playout.
+ */
+export async function attach(call: CallRow, transport: Transport, audio: { stt: any; tts: any }, opts?: { deferGreet?: boolean }): Promise<LiveCall> {
   await setStatus(call.id, 'in-progress')
   const transcript: CallRow['transcript'] = []
   const endTimer = setTimeout(() => session.close(), config.limits.callSeconds * 1000)
@@ -167,6 +173,7 @@ export async function attach(call: CallRow, transport: Transport, audio: { stt: 
   const session = live.session
   liveCalls.set(call.id, live)
   session.start()
+  if (!opts?.deferGreet) live.greet()
   return live
 }
 
@@ -191,7 +198,7 @@ async function agentCall(call: CallRow, transport: Transport, audio: any, transc
     return say(`Hi, this is ${name}, an AI assistant. ${a?.voiceIntro ?? 'You can speak in your own language.'}${a?.custom ? '' : ' What do you need help with?'}`, `नमस्ते, मैं ${nameHi} हूँ, एक ए आई असिस्टेंट। बताइए, मैं आपकी क्या मदद करूँ?`)
   }
   const session = new VoiceSession({
-    transport, ...audio, speaker: () => speaker, language: conv.language, replyLanguage: (t, s) => replyLanguage(conv, t, s),
+    transport, ...audio, speaker: () => speaker, language: conv.language, replyLanguage: (t, s) => replyLanguage(conv, t, s), echoGuard: true,
     onUtterance: async (text, stt, turn) => {
       if (locked) return turn.say('Please enter the four digit code shown on your screen. ')
       transcript.push({ who: 'Caller', text }); liveTranscript(call, transcript)
@@ -199,11 +206,16 @@ async function agentCall(call: CallRow, transport: Transport, audio: any, transc
       if (r.text) { transcript.push({ who: BRAND, text: r.text }); liveTranscript(call, transcript) }
     },
   })
-  if (locked) void say(`Hi, this is ${BRAND}. Please enter the four digit code shown on your screen.`, `नमस्ते, यह ${BRAND_SPOKEN_HI} है। कृपया स्क्रीन पर दिख रहा चार अंकों का कोड दबाएँ।`)
-  else if (call.payload?.ownerId) session.speak(`Hi, this is ${BRAND}, an AI assistant. To continue your last conversation, enter your four digit PIN. Or just tell me what you need, in any language.`, 'en')
-  else void greet()
+  let opened = false
+  const opening = () => {
+    if (opened) return
+    opened = true
+    if (locked) void say(`Hi, this is ${BRAND}. Please enter the four digit code shown on your screen.`, `नमस्ते, यह ${BRAND_SPOKEN_HI} है। कृपया स्क्रीन पर दिख रहा चार अंकों का कोड दबाएँ।`)
+    else if (call.payload?.ownerId) session.speak(`Hi, this is ${BRAND}, an AI assistant. To continue your last conversation, enter your four digit PIN. Or just tell me what you need, in any language.`, 'en')
+    else void greet()
+  }
 
-  return { session, dtmf: d => { if (!/\d/.test(d)) return; digits += d; if (digits.length === PIN_DIGITS) { const x = digits; digits = ''; void entered(x) } } }
+  return { session, greet: opening, dtmf: d => { if (!/\d/.test(d)) return; digits += d; if (digits.length === PIN_DIGITS) { const x = digits; digits = ''; void entered(x) } } }
 
   async function entered(x: string) {
     if (locked) {
@@ -251,7 +263,7 @@ function taskCall(call: CallRow, transport: Transport, audio: any, transcript: C
   const l = lang(c.language) ?? lang('en')!, me = c.caller || BRAND
   const history: Msg[] = []
   const session: VoiceSession = new VoiceSession({
-    transport, ...audio, language: 'auto', replyLanguage: (_, s) => lang(s)?.id ?? l.id,
+    transport, ...audio, language: 'auto', replyLanguage: (_, s) => lang(s)?.id ?? l.id, echoGuard: true,
     onUtterance: async (text, stt, turn) => {
       void addLine(call, transcript, c.name, text, false); history.push({ role: 'user', content: text })
       const r = await chat({
@@ -270,8 +282,9 @@ Speak one or two short sentences, no markdown. ${(lang(stt) ?? l).instruct} The 
   })
   const en = `Hello, this is ${me}, an AI assistant calling for a customer. ${c.record ? 'This call is being recorded. ' : ''}${c.purpose} Is this a good time?`
   const open = (t: string) => { void addLine(call, transcript, me, t, true); history.push({ role: 'assistant', content: t }); session.speak(t, l.id) }
-  if (l.id === 'en') open(en); else void translate(en, l.id).catch(() => en).then(open)
-  return { session, dtmf: () => {} }
+  let opened = false
+  const opening = () => { if (opened) return; opened = true; if (l.id === 'en') open(en); else void translate(en, l.id).catch(() => en).then(open) }
+  return { session, greet: opening, dtmf: () => {} }
 }
 
 /** Saves the transcript, writes a summary, and posts it into the user's conversation. */

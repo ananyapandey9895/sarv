@@ -12,6 +12,10 @@ export interface VoiceOptions {
   speaker?: () => string | undefined
   language: string; replyLanguage: (text: string, stt?: string) => string
   onUtterance: (text: string, stt: string | undefined, turn: Turn) => Promise<void>
+  /** Phone lines have no echo cancellation, so our own voice comes back on the caller's audio and
+   *  would trip the barge-in. When set, we stop feeding the caller's audio to the recognizer while
+   *  a reply is in flight — half-duplex, so the agent finishes its sentence. Browsers leave this off. */
+  echoGuard?: boolean
 }
 const SENTENCE = /^[\s\S]*?(?:[.!?।](?=\s)|\n)/
 
@@ -45,7 +49,7 @@ export class VoiceSession {
       },
     })
   }
-  audio(b64: string) { this.stt?.audio(b64) }
+  audio(b64: string) { if (this.o.echoGuard && this.pending) return; this.stt?.audio(b64) }
 
   interrupt() {
     this.ctrl?.abort(); this.tts?.close(); clearTimeout(this.markTimer)

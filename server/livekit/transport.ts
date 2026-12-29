@@ -11,6 +11,12 @@ export class LivekitBridge {
   private room: Room
   private source = new AudioSource(RATE, 1)
   private reading = false
+  // captureFrame() is async for backpressure: it only resolves once the native queue (1s) has room,
+  // which paces us at real time. We must await it, so TTS bursts queue here instead of overflowing the
+  // 1-second native buffer and dropping everything past the first ~second. Serialise with one chain.
+  private writing: Promise<void> = Promise.resolve()
+  // Bumped on every clear()/interrupt so frames already queued for a cancelled reply are skipped.
+  private gen = 0
   /** Set by the worker to VoiceSession.played, so listening resumes once a reply finishes playing. */
   played: (id: string) => void = () => {}
   readonly transport: Transport
@@ -23,10 +29,14 @@ export class LivekitBridge {
         // A Buffer's bytes may not be 2-aligned in memory; copy into a fresh Int16Array.
         const pcm = new Int16Array(buf.length >> 1)
         for (let i = 0; i < pcm.length; i++) pcm[i] = buf.readInt16LE(i * 2)
-        void this.source.captureFrame(new AudioFrame(pcm, RATE, 1, pcm.length))
+        const frame = new AudioFrame(pcm, RATE, 1, pcm.length), g = this.gen
+        this.writing = this.writing
+          .then(() => { if (g === this.gen && !this.source.closed) return this.source.captureFrame(frame) })
+          .catch(e => log('warn', 'livekit.capture', { e: String(e).slice(0, 120) }))
       },
-      clear: () => this.source.clearQueue(),
-      mark: id => { void this.source.waitForPlayout().then(() => this.played(id)) },
+      clear: () => { this.gen++; this.source.clearQueue() },
+      // Wait for every queued frame to finish capturing, then for playout, before resuming listening.
+      mark: id => { const w = this.writing; void w.then(() => this.source.waitForPlayout()).then(() => this.played(id)).catch(() => this.played(id)) },
       close: () => { void this.room.disconnect() },
       event: () => {},
     }
