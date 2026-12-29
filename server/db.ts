@@ -42,6 +42,16 @@ create index if not exists agents_user on agents(user_id, updated desc);
 create table if not exists memories(id text primary key, agent_id text not null references agents(id) on delete cascade, user_id text not null references users(id) on delete cascade, text text not null, created timestamptz not null default now());
 create index if not exists memories_of on memories(agent_id, user_id);
 create table if not exists metrics(id bigserial primary key, user_id text references users(id) on delete cascade, agent_id text, kind text not null, name text, ms int, ok boolean, channel text, created timestamptz not null default now());
+create table if not exists investigations(
+  id text primary key, user_id text not null references users(id) on delete cascade,
+  conversation_id text references conversations(id) on delete set null,
+  agent_id text, goal text not null, language text not null default 'auto',
+  max_calls int not null default 5, status text not null default 'draft',
+  candidates jsonb not null default '[]', report jsonb, error text,
+  created timestamptz not null default now(), updated timestamptz not null default now(),
+  approved_at timestamptz, completed_at timestamptz
+);
+create index if not exists investigations_user on investigations(user_id, updated desc);
 `
 
 export async function initDb(dir = config.dataDir) {

@@ -31,7 +31,13 @@ export const twilioAuth = () => basic(config.twilio.sid, config.twilio.token)
 async function twilio(path: string, form: [string, string][]) {
   const r = await fetch(`${config.twilio.base}/2010-04-01/Accounts/${config.twilio.sid}/${path}`, { method: 'POST', headers: { authorization: twilioAuth() }, body: new URLSearchParams(form), signal: AbortSignal.timeout(15_000) })
   const j = await r.json().catch(() => ({})) as any
-  if (!r.ok) { log('warn', 'twilio.error', { status: r.status, code: j.code }); throw new Error(j.message ? `Twilio: ${j.message}` : `Twilio returned ${r.status}.`) }
+  if (!r.ok) {
+    log('warn', 'twilio.error', { status: r.status, code: j.code })
+    if (/trial accounts have limited parameter access|upgrade your account to unlock full functionality/i.test(String(j.message))) {
+      throw new Error('Twilio trial cannot run Yapper’s live AI phone call. Upgrade the Twilio account for custom Media Streams, or use the browser Talk button to test the agent for free.')
+    }
+    throw new Error(j.message ? `Twilio: ${j.message}` : `Twilio returned ${r.status}.`)
+  }
   return j
 }
 export const sendWhatsapp = async (to: string, body: string) => {

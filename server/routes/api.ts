@@ -16,6 +16,7 @@ import { transcribe, translate, tts } from '../sarvam/speech.ts'
 import { missingTelephony, provider, whatsappReady } from '../telephony/providers.ts'
 import { callMe, executeAction, publicCall, type CallRow } from '../telephony/service.ts'
 import { geocode, reverse } from '../tools/geo.ts'
+import { webSearch } from '../tools/web.ts'
 
 class HttpError extends Error { statusCode: number; constructor(c: number, m: string) { super(m); this.statusCode = c } }
 export async function requireUser(r: FastifyRequest): Promise<User> {
@@ -113,7 +114,7 @@ export function apiRoutes(app: FastifyInstance) {
   const mine = async (r: FastifyRequest, u: User) => { const a = await ownRow(agentId(r), u.id); if (!a) throw new HttpError(404, 'Agent not found.'); return a }
   const limit = (e: unknown): never => { throw new HttpError(400, errText(e)) }
   app.get('/api/agents', async r => { const u = await requireUser(r); return (await agentsOf(u.id)).map(a => publicAgent(a, u.id)) })
-  app.post('/api/agents/draft', paid, async r => { await requireUser(r); const b = body(z.object({ idea: z.string().trim().min(3, 'Say a little more about the agent you want.').max(1000), current: agentBody.optional() }), r); return draftAgent(b.idea, b.current) })
+  app.post('/api/agents/draft', paid, async r => { await requireUser(r); const b = body(z.object({ idea: z.string().trim().min(3, 'Say a little more about the agent you want.').max(1000), language: z.string().default('auto'), current: agentBody.optional() }), r); return draftAgent(b.idea, b.current, b.language) })
   app.post('/api/agents', paid, async r => { const u = await requireUser(r); return publicAgent(await createAgent(u.id, body(agentBody, r)).catch(limit), u.id) })
   app.get('/api/agents/:id', async r => { const u = await requireUser(r); return publicAgent(await visible(r, u), u.id) })
   app.put('/api/agents/:id', async r => { const u = await requireUser(r); await mine(r, u); return publicAgent((await updateAgent(agentId(r), u.id, body(agentBody, r)))!, u.id) })
@@ -151,6 +152,52 @@ export function apiRoutes(app: FastifyInstance) {
     return own(r, u)
   })
   app.delete('/api/conversations/:id', async r => { const u = await requireUser(r), c = await own(r, u); await q('delete from calls where conversation_id=$1', [c.id]); await q('delete from conversations where id=$1', [c.id]); return { ok: true } })
+
+  // ---- investigations: research first, then ask for explicit approval before any calls
+  const investigation = async (r: FastifyRequest, u: User) => {
+    const x = await one<any>('select * from investigations where id=$1 and user_id=$2', [String((r.params as any).id), u.id])
+    if (!x) throw new HttpError(404, 'Investigation not found.')
+    return x
+  }
+  app.get('/api/investigations', async r => {
+    const u = await requireUser(r)
+    return q(`select id,conversation_id,agent_id,goal,language,max_calls,status,candidates,report,error,created,updated,approved_at,completed_at
+      from investigations where user_id=$1 order by updated desc limit 50`, [u.id])
+  })
+  app.post('/api/investigations', paid, async r => {
+    const u = await requireUser(r)
+    const b = body(z.object({ conversationId: z.string().optional(), agentId: z.string().optional(), goal: z.string().trim().min(8).max(1200), language: z.string().refine(isLangId).default('auto'), maxCalls: z.number().int().min(1).max(25).default(5) }), r)
+    let conversationId: string | null = null
+    if (b.conversationId) { const c = await getConversation(b.conversationId, u.id); if (!c) throw new HttpError(404, 'Conversation not found.'); conversationId = c.id }
+    const row = await one<any>(`insert into investigations(id,user_id,conversation_id,agent_id,goal,language,max_calls,status)
+      values($1,$2,$3,$4,$5,$6,$7,'draft') returning *`, [id(), u.id, conversationId, b.agentId ?? null, b.goal, b.language, b.maxCalls])
+    return row
+  })
+  app.get('/api/investigations/:id', async r => { const u = await requireUser(r); return investigation(r, u) })
+  app.post('/api/investigations/:id/run', paid, async r => {
+    const u = await requireUser(r), current = await investigation(r, u)
+    if (!['draft', 'failed'].includes(current.status)) throw new HttpError(409, `This investigation is ${current.status}.`)
+    await q(`update investigations set status='researching', error=null, updated=now() where id=$1 and user_id=$2`, [current.id, u.id])
+    try {
+      const hits = await webSearch(current.goal, [], 8)
+      const candidates = hits.map((h, i) => ({ rank: i + 1, title: h.title, url: h.url, source: h.site, summary: h.content.slice(0, 500) }))
+      const report = { summary: candidates.length ? `Found ${candidates.length} source-backed leads for “${current.goal}”. Review each source before calling.` : 'No source-backed leads were found.', sources: candidates.map(x => x.url), generatedAt: new Date().toISOString() }
+      return one(`update investigations set status='ready', candidates=$3, report=$4, updated=now() where id=$1 and user_id=$2 returning *`, [current.id, u.id, JSON.stringify(candidates), JSON.stringify(report)])
+    } catch (e) {
+      await q(`update investigations set status='failed', error=$3, updated=now() where id=$1 and user_id=$2`, [current.id, u.id, errText(e)])
+      throw new HttpError(503, errText(e))
+    }
+  })
+  app.patch('/api/investigations/:id', async r => {
+    const u = await requireUser(r), current = await investigation(r, u)
+    const b = body(z.object({ status: z.enum(['draft', 'researching', 'ready', 'approved', 'running', 'completed', 'cancelled', 'failed']).optional(), candidates: z.array(z.record(z.string(), z.unknown())).max(50).optional(), report: z.record(z.string(), z.unknown()).nullable().optional(), error: z.string().max(500).nullable().optional() }), r)
+    const next = b.status ?? current.status
+    const allowed: Record<string, string[]> = { draft: ['researching', 'cancelled'], researching: ['ready', 'failed', 'cancelled'], ready: ['approved', 'researching', 'cancelled'], approved: ['running', 'cancelled'], running: ['completed', 'failed'], completed: [], failed: ['researching', 'cancelled'], cancelled: [] }
+    if (next !== current.status && !allowed[current.status]?.includes(next)) throw new HttpError(409, `Cannot move an investigation from ${current.status} to ${next}.`)
+    const approved = next === 'approved' ? 'now()' : 'approved_at'
+    const completed = next === 'completed' ? 'now()' : 'completed_at'
+    return one(`update investigations set status=$3, candidates=coalesce($4,candidates), report=case when $5::jsonb is null then report else $5::jsonb end, error=case when $6::text is null then error else $6 end, approved_at=${approved}, completed_at=${completed}, updated=now() where id=$1 and user_id=$2 returning *`, [current.id, u.id, next, b.candidates ? JSON.stringify(b.candidates) : null, b.report === undefined ? null : JSON.stringify(b.report), b.error === undefined ? null : b.error])
+  })
 
   app.post('/api/conversations/:id/files', paid, async r => {
     const u = await requireUser(r), c = await own(r, u)
