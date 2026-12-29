@@ -30,7 +30,7 @@ export const publicAgent = (a: AgentRow, userId: string) => ({
 const toDef = (a: AgentRow, userId: string): AgentDef => ({
   id: a.id, name: a.name, short: a.name, icon: '', description: a.tagline, capabilities: [], prompts: a.prompts, keywords: /(?!)/, instructions: a.instructions, voiceIntro: a.greeting,
   tools: [...new Set([...a.skills.flatMap(s => SKILLS[s].tools as readonly string[]), 'helplines', 'remember', 'forget'])],
-  custom: { tone: TONES[a.tone].how, voice: a.voice, callsYou: a.user_id === userId ? a.calls_you : null, callPlaybook: a.call_playbook ?? DEFAULT_CALL_PLAYBOOK },
+  custom: { tone: TONES[a.tone].how, skills: a.skills, voice: a.voice, callsYou: a.user_id === userId ? a.calls_you : null, callPlaybook: a.call_playbook ?? DEFAULT_CALL_PLAYBOOK },
 })
 
 /** An agent this person may use: their own, or one shared by link. */

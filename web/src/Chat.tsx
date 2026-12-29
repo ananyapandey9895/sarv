@@ -27,7 +27,7 @@ export function Chat({ id }: { id: string }) {
     if (e.type === 'message') { setConv(c => c && { ...c, messages: [...c.messages, e.message] }); setLive(null) }
     else if (e.type === 'agent') setLive(l => ({ ...(l ?? blank(e.agent)), agent: e.agent, also: e.also ?? l?.also ?? [] }))
     else if (e.type === 'emergency') setLive(l => ({ ...(l ?? blank('health')), agent: 'health' }))
-    else if (e.type === 'tool') setLive(l => l && { ...l, tool: e.state === 'start' ? e.name : undefined })
+    else if (e.type === 'tool') setLive(l => l && { ...l, tool: e.state === 'start' ? e.label ?? TOOL[e.name] ?? 'Working' : undefined })
     else if (e.type === 'text') setLive(l => ({ ...(l ?? blank('daily')), text: (l?.text ?? '') + e.text, tool: undefined }))
     else if (e.type === 'card') setLive(l => ({ ...(l ?? blank('daily')), cards: [...(l?.cards ?? []), e.card] }))
     else if (e.type === 'error') app.toast(e.message, 'error')
@@ -89,7 +89,7 @@ export function Chat({ id }: { id: string }) {
             <Cards cards={live.cards.filter(dial)} actions={actions} />
             {live.text && <Rich text={live.text} />}
             <Cards cards={live.cards.filter(c => !dial(c))} actions={actions} />
-            {(!live.text || live.tool) && <p className="breathe text-muted">{live.tool ? TOOL[live.tool] ?? 'Working' : live.agent ? 'Thinking' : 'Finding the right specialist'}</p>}
+            {(!live.text || live.tool) && <p className="breathe text-muted">{live.tool ? live.tool : live.agent ? 'Thinking' : 'Finding the right specialist'}</p>}
           </article>}
           <div ref={end} />
         </div>

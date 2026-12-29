@@ -27,5 +27,5 @@ export async function createGuest(name = 'Guest') {
 export const publicUser = (u: User) => ({ id: u.id, email: u.email, name: u.name, isGuest: u.is_guest, phone: u.phone, hasPin: !!u.pin_hash, prefs: u.prefs })
 /** Signing in keeps everything a guest made. */
 export async function moveGuest(guestId: string, userId: string) {
-  for (const t of ['conversations', 'agents', 'memories']) await q(`update ${t} set user_id=$1 where user_id=$2`, [userId, guestId])
+  for (const t of ['conversations', 'agents', 'memories', 'investigations']) await q(`update ${t} set user_id=$1 where user_id=$2`, [userId, guestId])
 }
