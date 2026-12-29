@@ -18,6 +18,19 @@ Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Op
 - **Your agents work together.** Type `@name` to bring one into a chat, or `@everyone` to hear three answer the same question.
 - **Share it.** Send a link so anyone can meet your agent or make their own version. Your chats, its memory of you and your nickname are never shared. Its instructions can be copied.
 
+## Find and call
+
+Open **Find and call** and say what you need, like "a caterer in Indiranagar for 40 people", "a plumber in Sector 62 who can come today" or "a 2-sharing PG in Koramangala under ₹15,000". It works for any kind of place or service. You can also paste names and numbers you already have.
+
+1. **Find.** Yapper reads the brief, then looks for real places and their phone numbers. Every number shows its source.
+2. **Check.** Choose who to call and in which language. Edit the questions and what may be shared. Nobody has been called yet.
+3. **Call.** Your AI caller phones them one at a time. You read along live and can stop at any point.
+4. **Compare.** You get a ranked report with what each one said, what's still unanswered and what to do next.
+
+You can also dial any number yourself, or press **Connect me** to have Twilio ring your verified phone and join you to them.
+
+It needs `SARVAM_API_KEY` to read the brief. Numbers come from OpenStreetMap for free, and `GOOGLE_PLACES_API_KEY` finds many more. `TAVILY_API_KEY` adds listing pages. AI calls need Twilio or Exotel. Each account can make 10 calls a day unless you change `MAX_CALLS_PER_DAY`.
+
 ## What it won't do
 
 - **It doesn't make up contacts.** Any phone number that didn't come from a real source, or from you, is removed from the answer.
@@ -40,9 +53,11 @@ It works in English, Hindi, Hinglish, Tamil, Telugu, Bengali, Marathi, Kannada, 
 | Government Services | "How do I update my Aadhaar address?" |
 | Agriculture & Farmers | "Gehu mein pehli sinchai kab karein?" |
 | Automobile & Roadside | "My car won't start" |
-| Daily Life | "Remind me to pay rent on the 1st at 10 am" |
+| General Assistant | "Grocery stores open near me", "A wedding photographer in Pune", "What is $250 in rupees?" |
 
 You don't have to choose one. Just ask, and Yapper picks the agent, or uses two together when a request needs both.
+
+Every ready-made agent can also use the shared tools, so none of them is limited to its own subject. They can find **any** kind of place or local service, search the web, read a page, look up facts, convert currency, do sums, check weather and routes, set reminders, call a business, or call several and compare. Where a source lists them, results show the address, phone number, rating and hours, with buttons to call.
 
 ## In an emergency
 
@@ -77,7 +92,7 @@ Open http://localhost:8787. `npm run doctor` makes one small real request to eac
 npm run demo
 ```
 
-Open http://localhost:8788. This is the real app on made-up data: scripted answers, invented places and a pretend phone line. It ignores `.env`, never places a real call and forgets everything when it stops. Press **Try the demo** to ask something, or **Make one** to make an agent from one of the ideas. Tell your agent "I love filter coffee", then ask what it knows about you. For the ready-made agents, try "Find a hospital near me", "My car won't start" or "EMI on ₹30 lakh at 8.5% for 20 years". Create an account with any email to try "Call for me".
+Open http://localhost:8788. This is the real app on made-up data: scripted answers, invented places and a pretend phone line. It ignores `.env`, never places a real call and forgets everything when it stops. Press **Try the demo** to ask something, or **Make one** to make an agent from one of the ideas. Tell your agent "I love filter coffee", then ask what it knows about you. For the ready-made agents, open **Find and call**, or try "Find a hospital near me", "My car won't start" or "EMI on ₹30 lakh at 8.5% for 20 years". Create an account with any email to try "Call for me".
 
 ### Optional services
 
@@ -86,13 +101,13 @@ Yapper runs without these. When a live source is missing, the agent says so inst
 | Service | Adds | Settings in `.env` |
 |---|---|---|
 | Google Places | Phone numbers, ratings and opening hours. **Recommended** | `GOOGLE_PLACES_API_KEY` |
-| Tavily | Property, government and web search | `TAVILY_API_KEY` |
+| Tavily | Web search, reading pages, property and government sites. **Recommended** | `TAVILY_API_KEY` |
 | Adzuna | Job listings | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
 | data.gov.in | Mandi prices | `DATA_GOV_IN_API_KEY` |
 | Resend | Password reset emails | `RESEND_API_KEY`, `EMAIL_FROM` |
 | Twilio or Exotel | Phone calls, plus WhatsApp through Twilio | See below |
 
-Maps, weather and routes work without a key, through OpenStreetMap, Open-Meteo and OSRM.
+Maps, weather, routes, background facts and exchange rates work without a key, through OpenStreetMap, Open-Meteo, OSRM, Wikipedia and Frankfurter.
 
 <details>
 <summary><b>Set up phone calls and WhatsApp</b></summary>
@@ -116,6 +131,7 @@ Good to know:
 | You call in and talk to an agent | Yes | Yes |
 | An agent calls you | Yes | Yes |
 | AI calls a business for you and reports back | Yes | Yes |
+| Record calls in Find and call | Yes | Not built |
 | Ring you, then connect you to a business | Yes | Not built |
 | Transfer a live call | Yes | Not built |
 | Three-way call with the AI | Not built | Not built |
@@ -158,14 +174,32 @@ flowchart LR
 |---|---|
 | `server/agents` | Each agent's instructions, tools and example questions |
 | `server/orchestrator` | Routing, the main conversation engine and safety rules |
-| `server/tools` | Places, property, jobs, weather, reminders, call requests |
+| `server/tools` | The tool registry, places, property, jobs, weather, reminders, call requests |
+| `server/integrations` | Add-on capabilities, one file each: facts, currency, sums, page reading, comparing by phone |
 | `server/sarvam` | Chat, speech and translation |
 | `server/voice`, `server/telephony` | Live voice and phone calls |
+| `server/investigate.ts` | Find and call: reading the brief, search, the call queue and the report |
 | `server/agents/custom.ts` | Agents people make: creation, memory, sharing and check-ins |
 | `shared` | The name, faces, skills and personalities, used by the server and the interface |
 | `web/src` | The interface |
 | `demo` | Demo mode and its made-up data |
 | `tests` | Test scenarios and stand-in services |
+
+**Adding a capability** takes one new file in `server/integrations`. It loads by itself:
+
+```ts
+registerTool({
+  name: 'track_parcel', label: 'Tracking your parcel',
+  description: 'Say when to use it. The AI reads this to decide.',
+  schema: z.object({ number: z.string() }),
+  common: true,            // every ready-made agent can use it
+  skill: 'web',            // so can agents people make with this skill
+  source: { name: 'Parcel tracking', for: 'Courier status', missing: () => process.env.PARCEL_KEY ? [] : ['PARCEL_KEY'] },
+  run: async a => ({ data: await track(a.number), cards: [], contacts: [] }),
+})
+```
+
+`data` goes to the AI, `cards` go on screen, and any phone number in `contacts` can be called once the user approves. When a key is missing, the AI is told to use something else, and Settings shows the source as not set up.
 
 **Adding a ready-made agent** takes one `registerAgent({ ... })` call in `server/agents/definitions.ts`. It then shows up in the router and the interface.
 
@@ -174,7 +208,7 @@ flowchart LR
 - The AI can only *prepare* a call. It's placed after you press the button or clearly say yes, and one approval dials once.
 - The AI caller says it's an AI and is told to share only the details you approved.
 - Caller ID alone never opens your history. You need your PIN.
-- Call audio isn't recorded. Chats and transcripts are deleted after 30 days without activity, and you can delete everything from Settings.
+- Call audio is recorded only if you turn that on for a search in Find and call (Twilio only), and the caller says so at the start. Recordings stay in your Twilio account. Deleting the search or your data deletes them, but the 30-day clean-up doesn't. Chats and transcripts are deleted after 30 days without activity, and you can delete everything from Settings.
 - API keys stay on the server.
 - Health, legal and money answers are general information, not professional advice.
 

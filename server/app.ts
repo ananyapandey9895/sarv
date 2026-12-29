@@ -9,10 +9,12 @@ import { resolve } from 'node:path'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { agentFor, claimCheckins } from './agents/custom.ts'
 import './agents/definitions.ts'
+import './integrations/load.ts'
 import { COOKIE, sha, userFromToken, type User } from './auth.ts'
 import { subscribe } from './bus.ts'
 import { config } from './config.ts'
 import { initDb, one, q, sweep } from './db.ts'
+import { investigationJobs } from './investigate.ts'
 import { errText, log } from './log.ts'
 import { checkIn, getConversation, replyLanguage } from './orchestrator/engine.ts'
 import { apiRoutes } from './routes/api.ts'
@@ -37,6 +39,7 @@ export async function buildApp(dbDir?: string) {
   })
   apiRoutes(app)
   telephonyRoutes(app)
+  investigationJobs(app)
   app.get('/healthz', async () => ({ ok: true }))
   const dist = resolve('web/dist')
   if (existsSync(dist)) {

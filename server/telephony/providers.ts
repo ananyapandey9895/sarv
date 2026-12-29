@@ -2,15 +2,17 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { config } from '../config.ts'
 import { log } from '../log.ts'
 
-export interface Capabilities { inbound: boolean; aiOutbound: boolean; bridge: boolean; transfer: boolean; conference: boolean; whatsapp: boolean }
+export interface Capabilities { inbound: boolean; aiOutbound: boolean; bridge: boolean; transfer: boolean; conference: boolean; whatsapp: boolean; record: boolean }
 export interface Provider {
   name: 'twilio' | 'exotel'; number: string; can: Capabilities
   /** Rings a number and connects it to our AI voice stream. */
-  dialAi(to: string, callId: string, token: string): Promise<string>
+  dialAi(to: string, callId: string, token: string, record?: boolean): Promise<string>
   /** Rings the user, then dials the business and joins the two. */
   bridge?(user: string, business: string, callId: string): Promise<string>
   /** Moves a live call to another number. */
   transfer?(sid: string, to: string): Promise<void>
+  /** Ends a call that is ringing or connected. */
+  hangUp?(sid: string): Promise<void>
 }
 export const xml = (s: string) => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]!)
 export const wsOrigin = () => config.publicUrl.replace(/^http/, 'ws')
@@ -45,21 +47,35 @@ export const sendWhatsapp = async (to: string, body: string) => {
 }
 const twilioProvider: Provider = {
   name: 'twilio', get number() { return config.twilio.number },
-  can: { inbound: true, aiOutbound: true, bridge: true, transfer: true, conference: false, whatsapp: false },
-  dialAi: (to, callId, token) => dial(to, callId, twimlStream(token)),
+  can: { inbound: true, aiOutbound: true, bridge: true, transfer: true, conference: false, whatsapp: false, record: true },
+  dialAi: (to, callId, token, record) => dial(to, callId, twimlStream(token), record ? [['Record', 'true'], ['RecordingStatusCallback', `${config.publicUrl}/telephony/twilio/recording?call=${callId}`], ['RecordingStatusCallbackEvent', 'completed']] : []),
+  hangUp: async sid => { await twilio(`Calls/${sid}.json`, [['Status', 'completed']]) },
   bridge: (user, business, callId) => dial(user, callId, `<Response><Say>Connecting your call.</Say><Dial callerId="${xml(config.twilio.number)}" timeLimit="${config.limits.callSeconds}"><Number>${xml(business)}</Number></Dial></Response>`),
   transfer: async (sid, to) => { await twilio(`Calls/${sid}.json`, [['Twiml', `<Response><Say>Connecting you now.</Say><Dial callerId="${xml(config.twilio.number)}"><Number>${xml(to)}</Number></Dial></Response>`]]) },
 }
-const dial = async (to: string, callId: string, twiml: string) => (await twilio('Calls.json', [
+const dial = async (to: string, callId: string, twiml: string, extra: [string, string][] = []) => (await twilio('Calls.json', [
   ['To', to], ['From', config.twilio.number], ['Twiml', twiml], ['TimeLimit', String(config.limits.callSeconds)], ['Timeout', '40'],
-  ['StatusCallback', `${config.publicUrl}/telephony/twilio/status?call=${callId}`], ...['initiated', 'ringing', 'answered', 'completed'].map((e): [string, string] => ['StatusCallbackEvent', e]),
+  ['StatusCallback', `${config.publicUrl}/telephony/twilio/status?call=${callId}`], ...['initiated', 'ringing', 'answered', 'completed'].map((e): [string, string] => ['StatusCallbackEvent', e]), ...extra,
 ])).sid as string
+
+export const isRecordingId = (s: unknown): s is string => /^RE[0-9a-f]{32}$/.test(String(s))
+const recordingUrl = (sid: string, ext: string) => `${config.twilio.base}/2010-04-01/Accounts/${config.twilio.sid}/Recordings/${sid}.${ext}`
+/** Recordings stay with Twilio and are only fetched for the person who made the call. */
+export async function fetchRecording(sid: string) {
+  const r = await fetch(recordingUrl(sid, 'mp3'), { headers: { authorization: twilioAuth() }, signal: AbortSignal.timeout(30_000) })
+  if (!r.ok) throw new Error(`Twilio returned ${r.status} for the recording.`)
+  return Buffer.from(await r.arrayBuffer())
+}
+export async function deleteRecording(sid: string) {
+  const r = await fetch(recordingUrl(sid, 'json'), { method: 'DELETE', headers: { authorization: twilioAuth() }, signal: AbortSignal.timeout(15_000) })
+  if (!r.ok && r.status !== 404) throw new Error(`Twilio returned ${r.status}.`)
+}
 
 /** Exotel callbacks aren't signed, so our callback URL carries its own signature. */
 export const callSig = (callId: string) => createHmac('sha256', config.exotel.token || 'unset').update(callId).digest('hex').slice(0, 32)
 const exotelProvider: Provider = {
   name: 'exotel', get number() { return config.exotel.number },
-  can: { inbound: true, aiOutbound: true, bridge: false, transfer: false, conference: false, whatsapp: false },
+  can: { inbound: true, aiOutbound: true, bridge: false, transfer: false, conference: false, whatsapp: false, record: false },
   dialAi: async (to, callId, token) => {
     const f = new FormData()
     const fields: [string, string][] = [['From', to], ['CallerId', config.exotel.number], ['StreamUrl', `${wsOrigin()}/telephony/exotel/stream/${token}`], ['StreamType', 'bidirectional'], ['TimeLimit', String(config.limits.callSeconds)],

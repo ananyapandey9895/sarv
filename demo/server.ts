@@ -17,6 +17,31 @@ const GARAGES = [
   { name: 'Speedy Demo Garage', phone: '+91 120 555 0121', lat: 28.6295, lon: 77.3688, 'addr:full': 'Sector 62, Noida', opening_hours: '08:00-21:00' },
   { name: 'Highway Demo Motors', phone: '+91 120 555 0165', lat: 28.6188, lon: 77.3742, 'addr:full': 'Sector 59, Noida', opening_hours: '09:00-20:00' },
 ]
+const PGS = [
+  { name: 'Marigold Demo PG', phone: '+91 80 5550 0143', lat: 12.9358, lon: 77.6251, 'addr:full': '5th Block, Koramangala, Bengaluru' },
+  { name: 'Blue Door Demo Stay', phone: '+91 80 5550 0178', lat: 12.9391, lon: 77.6202, 'addr:full': '6th Block, Koramangala, Bengaluru' },
+  { name: 'Quiet Lane Demo Hostel', lat: 12.9301, lon: 77.6288, 'addr:full': '4th Block, Koramangala, Bengaluru' },
+]
+const FOOD = [
+  { name: 'Tamarind Demo Kitchen', phone: '+91 120 555 0133', lat: 28.6289, lon: 77.3671, 'addr:full': 'Sector 62, Noida', opening_hours: '11:00-23:00' },
+  { name: 'Corner Demo Cafe', lat: 28.6301, lon: 77.3723, 'addr:full': 'Sector 63, Noida' },
+]
+const GROCERS = [
+  { name: 'Fresh Basket Demo Store', phone: '+91 120 555 0119', lat: 28.6279, lon: 77.3661, 'addr:full': 'Sector 62, Noida', opening_hours: '07:00-22:00' },
+  { name: 'Daily Demo Kirana', phone: '+91 120 555 0158', lat: 28.6322, lon: 77.3699, 'addr:full': 'Sector 61, Noida', opening_hours: '08:00-21:30' },
+]
+/** Two answers per place in Find and call, and what the report makes of them. Anyone else gets the last entry. */
+const SAYS = [
+  { name: 'Marigold Demo PG', says: ['Yes, a two-sharing room is free. Rent is twelve thousand and the deposit is twenty thousand.', 'Food is included. The gate closes at ten thirty.'], score: 8, verdict: 'Available, within budget and food is included.', findings: ['2-sharing room is free', 'Rent ₹12,000, deposit ₹20,000', 'Food included', 'Gate closes at 10:30 pm'], missing: ['Move-in date'] },
+  { name: 'Blue Door Demo Stay', says: ['We have a two-sharing room from next month. It is sixteen thousand.', 'Food is extra, three thousand a month. No curfew.'], score: 5, verdict: 'Costs more, and food is extra.', findings: ['Free from next month', 'Rent ₹16,000', 'Food ₹3,000 extra', 'No curfew'], missing: ['Deposit'] },
+  { name: 'Tamarind Demo Kitchen', says: ['Yes, we have a table tonight.', 'It is about eight hundred rupees for two.'], score: 8, verdict: 'Has a table tonight.', findings: ['Table free tonight', 'About ₹800 for two'], missing: ['Parking'] },
+  { name: 'Fresh Basket Demo Store', says: ['Yes, we deliver within two hours.', 'Delivery is free above five hundred rupees.'], score: 8, verdict: 'Delivers within two hours.', findings: ['Delivers in 2 hours', 'Free above ₹500'], missing: ['Card payment'] },
+  { name: 'Daily Demo Kirana', says: ['We deliver tomorrow morning only.', 'Delivery is forty rupees.'], score: 5, verdict: 'Delivers, but only tomorrow.', findings: ['Delivers tomorrow morning', 'Delivery ₹40'], missing: ['Minimum order'] },
+  { name: '', says: ['Yes, we can help with that today.', 'Please call again for the exact price.'], score: 6, verdict: 'Available today, but gave no price.', findings: ['Available today'], missing: ['Price'] },
+]
+const saysFor = (name: string) => SAYS.find(p => p.name === name) ?? SAYS.at(-1)!
+/** Kinds of place Find and call can search for in demo mode. */
+const KINDS: [RegExp, string][] = [[/\bpgs?\b|hostel|sharing/i, 'pg_hostel'], [/hospital|doctor|clinic/i, 'hospital'], [/mechanic|garage/i, 'mechanic'], [/grocer|kirana|supermarket/i, 'grocery'], [/restaurant|dinner|lunch|cafe/i, 'restaurant']]
 /** What the person who picks up says, and the summary the user gets. */
 const CALLS = {
   hospital: { ask: 'Is emergency open now, and is a doctor available?', says: 'Yes, emergency is open all night, and a doctor is here now.', summary: { summary: 'Emergency is open all night and a doctor is there now.', outcome: 'Open, walk in any time', next_steps: ['Carry a photo ID'] } },
@@ -32,6 +57,8 @@ const QUIZ = { topic: 'Photosynthesis', questions: [
 const STORIES: { match: RegExp; agent: string; tool: [string, object]; text: string; hint: string }[] = [
   { match: /hospital|doctor|clinic/i, agent: 'health', tool: ['find_places', { category: 'hospital', near: 'Sector 62, Noida' }], text: `**${HOSPITALS[0].name}** is closest and open 24 hours. Want me to call and check?`, hint: 'Find a hospital near me' },
   { match: /mechanic|garage|won.t start|car /i, agent: 'vehicle', tool: ['find_places', { category: 'mechanic', near: 'Sector 62, Noida' }], text: `**${GARAGES[0].name}** is closest. Want me to call and ask if they can come to you?`, hint: 'My car won’t start' },
+  { match: /restaurant|food near|eat/i, agent: 'daily', tool: ['find_places', { category: 'restaurant', near: 'Sector 62, Noida' }], text: `**${FOOD[0].name}** is closest and lists a phone number. Want me to call and ask for a table?`, hint: 'Restaurants near me' },
+  { match: /grocer|kirana|supermarket/i, agent: 'daily', tool: ['find_places', { category: 'grocery', near: 'Sector 62, Noida' }], text: `**${GROCERS[0].name}** is closest. Want me to call and ask if they deliver?`, hint: 'Grocery stores near me' },
   { match: /\bemi\b|loan/i, agent: 'finance', tool: ['calculate_emi', { principal: 3e6, annual_rate_percent: 8.5, months: 240 }], text: 'For ₹30 lakh at 8.5% over 20 years, you pay more in interest than you borrow. A shorter term cuts that sharply.', hint: 'EMI on ₹30 lakh at 8.5% for 20 years' },
   { match: /photosynthesis|quiz/i, agent: 'tutor', tool: ['make_quiz', QUIZ], text: 'पौधे **धूप, पानी और कार्बन डाइऑक्साइड** से अपना खाना बनाते हैं, और ऑक्सीजन छोड़ते हैं। अब दो सवाल आज़माइए।', hint: 'Photosynthesis Hindi mein samjhao' },
   { match: /remind|\brent\b/i, agent: 'daily', tool: ['create_reminder', { text: 'Pay rent', due: first() }], text: 'Done. I’ll remind you on the 1st at 10 am.', hint: 'Remind me to pay rent on the 1st at 10 am' },
@@ -98,7 +125,19 @@ function answer(b: any): Reply {
   if (/^You are .+?, a personal AI agent/.test(system)) return personal(system, said, last, b.tools)
   const story = (text: string) => STORIES.find(s => s.match.test(text))
   if (schema === 'route') { const s = story(said.split('Latest message:').at(-1)!); return s ? { json: { agent: s.agent, also: [], reason: 'demo' } } : { text: 'use keywords' } }
+  if (schema === 'call_brief') {
+    const category = KINDS.find(([r]) => r.test(said))?.[1] ?? 'other', pg = category === 'pg_hostel', need = (said.match(/need [^\n]+/i)?.[0] ?? said.trim().split('\n').at(-1)!).slice(0, 120)
+    return { json: { requirement: `${need} (demo data)`, about: 'I\'m calling to ask a few questions for a customer.', place: pg ? 'Koramangala, Bengaluru' : 'Sector 62, Noida', category, osm: [], query: category === 'other' ? 'demo' : category.replace('_', ' '), local_language: pg ? 'kn' : 'hi', share: said.match(/₹ ?[\d,]+/) ? [`Budget: ${said.match(/₹ ?[\d,]+/)![0]}`] : [],
+      questions: pg ? ['Is a 2-sharing room available?', 'What are the rent and deposit?', 'Is food included?', 'Is there a curfew?'] : ['Can you help with this, and when?', 'What does it cost?'], contacts: [...said.matchAll(/^\W*([\p{L} ]{3,40}),\s*(\+?[\d ]{10,16})/gmu)].map(m => ({ name: m[1].trim(), phone: m[2], language: 'en', reason: 'Demo', notes: '' })) } }
+  }
+  if (schema === 'call_report') {
+    const names = [...said.matchAll(/^### Contact (C\d+): (.+)$/gm)].map(m => ({ contact: m[1], name: m[2] })), best = names.toSorted((a, b) => saysFor(b.name).score - saysFor(a.name).score)[0]
+    return { json: { summary: `${best.name} fits best in this demo. ${saysFor(best.name).verdict} These answers are made up.`, ranked: names.map(n => { const { score, verdict, findings, missing } = saysFor(n.name); return { contact: n.contact, score, verdict, findings, missing } }), next: [{ priority: 'high', title: `Call ${best.name} back`, detail: 'Confirm the details before you pay anything.' }, { priority: 'medium', title: 'Get the terms in writing', detail: 'Ask for the price and what it covers on WhatsApp.' }] } }
+  }
+  const heard = schema === 'call_summary' && SAYS.find(p => said.includes(p.says[0]))
+  if (heard) return { json: { summary: heard.verdict, outcome: 'Got answers', next_steps: ['Confirm before paying'] } }
   if (schema === 'call_summary') return { json: CALLS[isGarage(said) ? 'garage' : 'hospital'].summary }
+  if (/on behalf of a customer/.test(system) && /Find out the answers/.test(system) && b.messages.filter((m: any) => m.role === 'user').length < 2) return { text: 'Thank you. Is there anything else I should know?' }
   if (/on behalf of a customer/.test(system)) return { text: 'Thank you, I will let them know. Goodbye.', tools: [['end_call', {}]] }
   if (last.role === 'tool') {
     const tool = b.messages.findLast((m: any) => m.tool_calls)?.tool_calls[0].function.name
@@ -134,8 +173,8 @@ const fake = createServer(async (req, res) => {
     if (token && call) void pretendCall(token, call, form.get('To') ?? '')
     return json({ sid: 'CAdemo' + Date.now() }, 201)
   }
-  if (u.pathname === '/overpass') { await wait(500); return json({ elements: (/car_repair/.test(body) ? GARAGES : /hospital|clinic/.test(body) ? HOSPITALS : []).map(({ lat, lon, ...tags }) => ({ type: 'node', lat, lon, tags })) }) }
-  if (u.pathname === '/nominatim/search') return json([{ lat: '28.627', lon: '77.365', display_name: u.searchParams.get('q') }])
+  if (u.pathname === '/overpass') { await wait(500); return json({ elements: (/car_repair/.test(body) ? GARAGES : /hostel/.test(decodeURIComponent(body)) ? PGS : /"restaurant"/.test(decodeURIComponent(body)) ? FOOD : /supermarket/.test(decodeURIComponent(body)) ? GROCERS : /hospital|clinic/.test(body) ? HOSPITALS : []).map(({ lat, lon, ...tags }) => ({ type: 'node', lat, lon, tags })) }) }
+  if (u.pathname === '/nominatim/search') return json([{ ...(/koramangala/i.test(u.searchParams.get('q') ?? '') ? { lat: '12.9352', lon: '77.6245' } : { lat: '28.627', lon: '77.365' }), display_name: u.searchParams.get('q') }])
   if (u.pathname === '/nominatim/reverse') return json({ display_name: 'Sector 62, Noida, Uttar Pradesh, India' })
   json({}, 404)
 })
@@ -156,10 +195,11 @@ Object.assign(process.env, {
   NO_DOTENV: '1', SARVAM_API_KEY: 'demo', SARVAM_BASE_URL: fakeUrl, TWILIO_BASE_URL: fakeUrl, EXOTEL_BASE_URL: fakeUrl,
   OVERPASS_URLS: fakeUrl + '/overpass', NOMINATIM_URL: fakeUrl + '/nominatim', PUBLIC_URL: 'http://yapper.test', APP_URL: `http://localhost:${wanted}`, RESEND_API_KEY: '', RESET_LINK_LOG: '1', DATABASE_URL: '', TELEPHONY_PROVIDER: 'twilio',
   TWILIO_ACCOUNT_SID: 'ACdemo', TWILIO_AUTH_TOKEN: 'demo', TWILIO_PHONE_NUMBER: '+15005550006', TWILIO_WHATSAPP_NUMBER: '',
-  GOOGLE_PLACES_API_KEY: '', TAVILY_API_KEY: '', ADZUNA_APP_ID: '', ADZUNA_APP_KEY: '', DATA_GOV_IN_API_KEY: '',
+  WIKIPEDIA_URL: fakeUrl, EXCHANGE_RATE_URL: fakeUrl, TAVILY_BASE_URL: fakeUrl, GOOGLE_PLACES_API_KEY: '', TAVILY_API_KEY: '', ADZUNA_APP_ID: '', ADZUNA_APP_KEY: '', DATA_GOV_IN_API_KEY: '',
 })
 const { buildApp } = await import('../server/app.ts')
 const { setStatus } = await import('../server/telephony/service.ts')
+const { one } = await import('../server/db.ts')
 const app = await buildApp('memory://')
 await app.listen({ port: wanted, host: '127.0.0.1' })
 const port = (app.server.address() as AddressInfo).port
@@ -168,15 +208,16 @@ console.log(`${BRAND} demo mode (dummy data, no real calls): ${base}`)
 
 /** Plays the phone network and the person who picks up. */
 async function pretendCall(token: string, call: string, to: string) {
-  const says = CALLS[GARAGES.some(g => g.phone.replace(/ /g, '') === to) ? 'garage' : 'hospital'].says
+  const at = (l: { name: string; phone?: string }[]) => l.find(g => g.phone?.replace(/ /g, '') === to), row = await one<{ investigation_id: string | null }>('select investigation_id from calls where id=$1', [call])
+  const says = row?.investigation_id ? [...saysFor(at([...PGS, ...FOOD, ...GROCERS])?.name ?? '').says] : [CALLS[at(GARAGES) ? 'garage' : 'hospital'].says]
   await wait(500); await setStatus(call, 'ringing'); await wait(1300)
   const ws = new WebSocket(`ws://127.0.0.1:${port}/telephony/twilio/stream`)
-  let spoken = false
   ws.on('open', () => ws.send(JSON.stringify({ event: 'start', start: { streamSid: 'MZdemo', callSid: 'CAdemo', customParameters: { token } } })))
   ws.on('message', async d => {
     const m = JSON.parse(d.toString())
     if (m.event !== 'mark') return
     await wait(700); ws.send(JSON.stringify(m))
-    if (!spoken) { spoken = true; await wait(400); listeners.at(-1)?.send(JSON.stringify({ event: 'transcript.final', text: says, language: 'en-IN' })) }
+    const next = says.shift()
+    if (next) { await wait(400); listeners.at(-1)?.send(JSON.stringify({ event: 'transcript.final', text: next, language: 'en-IN' })) }
   })
 }

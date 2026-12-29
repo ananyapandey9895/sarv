@@ -75,6 +75,10 @@ export async function initDb(dir = config.dataDir) {
 export async function migrate() {
   await q(`alter table agents add column if not exists call_playbook jsonb not null default '{}'`)
   await q(`update agents set call_playbook=jsonb_build_object('goal','', 'questions', jsonb_build_array(), 'share', jsonb_build_array(), 'stopConditions', jsonb_build_array('The person asks not to be called again.', 'The purpose is complete or the person is unavailable.'), 'success','') where call_playbook='{}'::jsonb`)
+  await q(`alter table investigations add column if not exists agent_name text not null default 'Yapper', add column if not exists brief jsonb, add column if not exists location jsonb,
+    add column if not exists find boolean not null default true, add column if not exists record boolean not null default false, add column if not exists stopped boolean not null default false`)
+  await q(`alter table calls add column if not exists investigation_id text references investigations(id) on delete set null`)
+  await q(`create index if not exists calls_investigation on calls(investigation_id)`)
   await q(`update conversations c set agent_id='vehicle' where agent_id='auto' and exists(select 1 from messages m where m.conversation_id=c.id and m.agent_id='auto')`)
   await q(`update messages set agent_id='vehicle' where agent_id='auto'`)
   await q(`update metrics set agent_id='vehicle' where agent_id='auto'`)
@@ -94,7 +98,8 @@ export async function sweep() {
   await q(`delete from resets where created < now() - interval '1 day'`)
   await q(`delete from conversations where updated < now() - make_interval(days => $1::int)`, [config.retentionDays])
   await q(`delete from calls where created < now() - make_interval(days => $1::int)`, [config.retentionDays])
+  await q(`delete from investigations where updated < now() - make_interval(days => $1::int)`, [config.retentionDays])
   await q(`update actions set status='expired' where status='pending' and expires < now()`)
   await q(`delete from users u where is_guest and phone is null and created < now() - interval '7 days'
-    and not exists(select 1 from sessions s where s.user_id=u.id) and not exists(select 1 from conversations c where c.user_id=u.id) and not exists(select 1 from agents a where a.user_id=u.id)`)
+    and not exists(select 1 from sessions s where s.user_id=u.id) and not exists(select 1 from conversations c where c.user_id=u.id) and not exists(select 1 from agents a where a.user_id=u.id) and not exists(select 1 from investigations i where i.user_id=u.id)`)
 }
