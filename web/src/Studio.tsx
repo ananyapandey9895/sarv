@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Dices, WandSparkles } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DEFAULT_CALL_PLAYBOOK, faceFrom, PARTS, SKILL_IDS, SKILLS, TONE_IDS, TONES, VOICE_IDS, VOICES, type AgentDraft, type Checkin, type Face, type Part } from '../../shared/agent.ts'
 import { api, type Agent } from './api'
 import { FaceArt } from './Face'
@@ -7,31 +7,41 @@ import { useApp, useOpen } from './ui'
 
 /** The sentence someone typed on the home page, picked up here. */
 export const studio: { idea?: string } = {}
-const KEY = 'draft'
-const saved = () => { try { return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as AgentDraft | null } catch { return null } }
 const PART: Record<Part, string> = { head: 'Body', eyes: 'Eyes', mouth: 'Mouth', top: 'Hat', extra: 'Extra', color: 'Colour' }
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const checkinText = (c: Checkin) => `${c.days.length === 7 ? 'Every day' : c.days.toSorted().map(d => DAYS[d]).join(', ')} at ${new Date(`2000-01-01T${c.time}`).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`
 const randomFace = () => faceFrom(crypto.randomUUID())
 
+/** At /new, turns the sentence into an agent and opens its chat. With an id, edits an agent that exists. */
 export function Studio({ id }: { id?: string }) {
   const app = useApp(), open = useOpen()
-  const [d, setD] = useState<AgentDraft | null>(() => id || studio.idea ? null : saved()), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [ask, setAsk] = useState(''), [idea, setIdea] = useState(studio.idea ?? '')
+  const [d, setD] = useState<AgentDraft | null>(null), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [ask, setAsk] = useState(''), [idea, setIdea] = useState(studio.idea ?? '')
   const set = (x: Partial<AgentDraft>) => setD(v => v && { ...v, ...x })
-  const make = async (text: string) => { setErr(''); try { setD(await api<AgentDraft>('POST', '/agents/draft', { idea: text })) } catch (e) { setErr((e as Error).message) } }
+  const here = useRef(true)
+  const make = async (text: string) => {
+    setErr('')
+    try {
+      const a = await api<Agent>('POST', '/agents', await api<AgentDraft>('POST', '/agents/draft', { idea: text }))
+      await app.refreshAgents()
+      // Someone who has moved on to another page is told, not pulled back.
+      if (!here.current) return app.toast(`${a.name} is ready.`)
+      history.replaceState(null, '', '/make') // Back returns to the prompt, not to this finished step.
+      await open(a.id)
+      if (here.current && location.pathname === '/make') app.go('/a/' + a.id)
+    } catch (e) { if (here.current) setErr((e as Error).message); else app.toast((e as Error).message, 'error') }
+  }
+  useEffect(() => { here.current = true; return () => { here.current = false } }, [])
   useEffect(() => {
     if (id) { api<Agent>('GET', '/agents/' + id).then(a => a.mine ? setD({ name: a.name, tagline: a.description, tone: a.tone!, instructions: a.instructions!, greeting: a.greeting!, prompts: a.prompts, skills: a.skills!, voice: a.voice ?? null, callsYou: a.callsYou ?? null, face: a.face!, checkin: a.checkin ?? null, callPlaybook: a.callPlaybook ?? DEFAULT_CALL_PLAYBOOK }) : app.go('/a/' + id), e => setErr(e.message)); return }
-    if (studio.idea) { const text = studio.idea; delete studio.idea; void make(text) } else if (!d && !idea) app.go('/make')
+    if (studio.idea) { const text = studio.idea; delete studio.idea; void make(text) } else if (!idea) app.go('/make')
   }, [])
-  useEffect(() => { if (d && !id) sessionStorage.setItem(KEY, JSON.stringify(d)) }, [d])
   const tidy = (): AgentDraft => ({ ...d!, prompts: d!.prompts.map(p => p.trim()).filter(Boolean), callPlaybook: d!.callPlaybook ?? DEFAULT_CALL_PLAYBOOK })
   const change = async () => { if (!ask.trim() || busy) return; setBusy(true); setErr(''); try { setD(await api('POST', '/agents/draft', { idea: ask, current: tidy() })); setAsk('') } catch (e) { setErr((e as Error).message) } finally { setBusy(false) } }
   const save = async () => {
     setBusy(true); setErr('')
     try {
-      const a = await api<Agent>(id ? 'PUT' : 'POST', id ? '/agents/' + id : '/agents', tidy())
-      sessionStorage.removeItem(KEY); await app.refreshAgents()
-      if (id) { app.toast(`${a.name} is updated.`); app.go('/a/' + id) } else await open(a.id)
+      const a = await api<Agent>('PUT', '/agents/' + id, tidy())
+      await app.refreshAgents(); app.toast(`${a.name} is updated.`); app.go('/a/' + id)
     } catch (e) { setErr((e as Error).message); setBusy(false) }
   }
 
@@ -68,7 +78,7 @@ export function Studio({ id }: { id?: string }) {
           <Row id="hi" label="First thing it says"><textarea id="hi" className="field min-h-20 py-2" value={d.greeting} maxLength={400} required onChange={e => set({ greeting: e.target.value })} /></Row>
           <fieldset className="grid gap-2"><legend className="mb-2 font-semibold">Things to ask it</legend>{[0, 1, 2].map(i => <input key={i} aria-label={`Suggestion ${i + 1}`} className="field" maxLength={120} value={d.prompts[i] ?? ''} onChange={e => set({ prompts: [0, 1, 2].map(n => n === i ? e.target.value : d.prompts[n] ?? '') })} />)}</fieldset>
         </Box>
-        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 bg-paper px-4 py-4">{err && <p role="alert" className="w-full text-alert">{err}</p>}<button className="btn-booth min-h-14 flex-1 text-lg" disabled={busy}>{id ? 'Save changes' : `Bring ${d.name || 'it'} to life`}</button><button type="button" className="btn-line min-h-14" onClick={() => { if (!id) sessionStorage.removeItem(KEY); app.go(id ? '/a/' + id : '/make') }}>{id ? 'Cancel' : 'Start over'}</button></div>
+        <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-3 bg-paper px-4 py-4">{err && <p role="alert" className="w-full text-alert">{err}</p>}<button className="btn-booth min-h-14 flex-1 text-lg" disabled={busy}>Save changes</button><button type="button" className="btn-line min-h-14" onClick={() => app.go('/a/' + id)}>Cancel</button></div>
       </form>
     </div></div>
   )

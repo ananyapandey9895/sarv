@@ -20,7 +20,7 @@ export function Home({ start }: { start: 'make' | 'ask' }) {
   const startChat = () => chat.current ??= api('POST', '/conversations', { agent: 'auto', language: app.language }).then(c => c.id as string, e => { chat.current = undefined; throw e })
   const make = (idea: string) => { studio.idea = idea; app.go('/new') }
   const tab = (m: typeof mode, label: string) => <button aria-pressed={mode === m} onClick={() => setMode(m)} className={`btn ${mode === m ? 'bg-line-strong text-paper' : 'bg-soft text-ink hover:bg-pale'}`}>{label}</button>
-  const [first, second, line] = mode === 'make' ? ['Make an agent', 'of your own.', 'Say who you need. It gets a name, a face, a voice and a memory of you.'] : ['Just ask.', 'Get it done.', 'Type or talk in your own language. The right agent answers.']
+  const [first, second, line] = mode === 'make' ? ['Make an agent', 'of your own.', 'Describe the agent you want and it’s made for you, ready to chat. You can change anything later.'] : ['Just ask.', 'Get it done.', 'Type or talk in your own language. The right agent answers.']
   return (
     <div className="h-full overflow-y-auto"><div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-6 sm:px-6 sm:py-10">
       <section className="grass grid grid-cols-[minmax(0,1fr)] gap-8 pb-12 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -29,7 +29,7 @@ export function Home({ start }: { start: 'make' | 'ask' }) {
           <h1 className="text-[clamp(2.75rem,8vw,5.25rem)] leading-[0.92] font-bold">{first}<br /><span className="text-link">{second}</span></h1>
           <p className="max-w-xl text-lg">{line}</p>
           <div className="flex flex-wrap gap-2">{tab('ask', 'Just ask something')}{tab('make', 'Make an agent')}</div>
-          <div>{mode === 'make' ? <Composer key="make" onText={setText} onSend={make} sendLabel="Make it" language={app.language} placeholder={IDEAS[n]} /> : <Composer key="ask" onText={setText} chat={startChat} onSend={async (t, file) => open('auto', { text: t, file }, file && await chat.current)} onVoice={() => open('auto', { voice: true })} language={app.language} placeholder="Ask anything" />}</div>
+          <div>{mode === 'make' ? <Composer key="make" autoFocus onText={setText} onSend={make} sendLabel="Make it" language={app.language} placeholder={IDEAS[n]} /> : <Composer key="ask" onText={setText} chat={startChat} onSend={async (t, file) => open('auto', { text: t, file }, file && await chat.current)} onVoice={() => open('auto', { voice: true })} language={app.language} placeholder="Ask anything" />}</div>
           {mode === 'make' ? <div className="flex flex-wrap gap-2">{IDEAS.map(i => <button key={i} className="btn h-auto bg-raised px-4 py-2 text-left font-normal whitespace-normal hover:bg-pale" onClick={() => make(i)}>{i}</button>)}</div>
             : <div className="flex flex-wrap gap-2"><LanguagePicker value={app.language} onChange={app.setLanguage} /><LocationPicker value={app.location} onChange={app.setLocation} />{status.telephony.provider && <a className="btn-line tabular-nums" href={`tel:${status.telephony.number}`}><Phone className="size-4" aria-hidden />{prettyPhone(status.telephony.number)}</a>}</div>}
           {!status.services.sarvam && <p role="alert">Agents can’t answer yet. Add <code className="font-mono">SARVAM_API_KEY</code> to the server’s <code className="font-mono">.env</code> file and restart it.</p>}
