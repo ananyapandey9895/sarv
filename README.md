@@ -4,7 +4,7 @@
 
 Ask for a plumber, a clinic or a caterer. Yapper finds real places, shows where each phone number came from and, once you say yes, calls them and tells you what they said. You can also make an agent of your own from one sentence.
 
-### [▶ Try Yapper live](https://yapper-03ig.onrender.com)
+### [▶ Try Yapper live](https://yapper-ex4w.onrender.com) &nbsp;·&nbsp; [🎥 Watch the demo video](https://drive.google.com/drive/folders/1ee2vV4FktyiYeW3l5LnXAhYSowdofv2m)
 
 Built on [Sarvam AI](https://www.sarvam.ai) for the **Sarvam AI Hackathon 2026**, Open Initiative Track.
 
@@ -214,26 +214,24 @@ These work without a key: OpenStreetMap (places), Open-Meteo (weather), OSRM (ro
 
 ## Phone calls
 
-Real phone calls run over **LiveKit** (the real-time layer) with a **SIP trunk** that reaches the phone network. The agent joins the call in the same server process, so a plain `npm start` powers live calls, no separate worker. We use **Plivo** as the SIP trunk, but any SIP provider (Telnyx, Twilio Elastic SIP, a carrier) works the same way.
+Real phone calls run over **LiveKit** (the real-time layer) with a **SIP trunk** that reaches the phone network. The agent joins the call in the same server process, so a plain `npm start` powers live calls, with no separate worker. We use **Plivo** as the SIP trunk, but any SIP provider (Telnyx, Twilio Elastic SIP, a carrier) connects the same way.
 
-1. Create a free **LiveKit Cloud** project at [cloud.livekit.io](https://cloud.livekit.io) and copy its URL and API key/secret.
-2. Create an **outbound SIP trunk** at your provider (e.g. Plivo → Zentrunk → Outbound Trunk, Credentials auth) and buy a caller-ID number.
-3. Set `.env`:
+1. Create a free **LiveKit Cloud** project at [cloud.livekit.io](https://cloud.livekit.io) and copy its URL and API key and secret.
+2. Create an **outbound SIP trunk** at your provider (for Plivo: Zentrunk, Outbound Trunk, Credentials auth) and buy a caller-ID number.
+3. Set these in `.env`:
    ```
    TELEPHONY_PROVIDER=livekit
    LIVEKIT_URL=wss://YOUR-PROJECT.livekit.cloud
    LIVEKIT_API_KEY=...
    LIVEKIT_API_SECRET=...
-   LIVEKIT_SIP_TRUNK_ID=ST_...     # created from your provider trunk
+   LIVEKIT_SIP_TRUNK_ID=ST_...     # the LiveKit outbound trunk pointing at your provider
    LIVEKIT_SIP_NUMBER=+91...        # your caller-ID number
    ```
 4. Restart the server. No public `PUBLIC_URL` or webhooks are needed: LiveKit reaches its server directly.
 
-Agents only call numbers you approve, always say they are an AI, and share only the details you allow.
-
 | What it can do | LiveKit |
 |---|---|
-| An agent calls a person and talks to them | Yes |
+| An agent calls a person and holds the conversation | Yes |
 | AI calls a business for you and reports back, with a summary | Yes |
 | Live transcript as the call happens | Yes |
 | You call in and talk to an agent | Yes |
