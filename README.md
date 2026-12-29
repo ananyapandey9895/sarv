@@ -7,8 +7,8 @@ Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Op
 ## Make an agent in a minute
 
 1. **Say who you need.** "My dadi, teaching me her recipes in Hinglish."
-2. **Make it yours.** Say what to change ("funnier, and more Hinglish"), or set the face, personality, voice, skills and what it calls you.
-3. **Talk to it.** Chat, speak in the browser or have it ring your phone.
+2. **Talk to it.** Your agent is made straight away and its chat opens. Type, speak in the browser or have it ring your phone.
+3. **Make it yours.** Press **Edit** and say what to change ("funnier, and more Hinglish"), or set the face, personality, voice, skills and what it calls you.
 
 ## What makes it personal
 

@@ -1,4 +1,4 @@
-import { FileText, Languages, Mic, MicOff, Phone, PhoneOff, Square, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react'
+import { FileText, Languages, Mic, MicOff, Pencil, Phone, PhoneOff, Square, ThumbsDown, ThumbsUp, Volume2 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BRAND } from '../../shared/brand.ts'
 import { api, prettyPhone, stream, type Added, type Agent, type Call, type Conversation, type Message } from './api'
@@ -71,6 +71,7 @@ export function Chat({ id }: { id: string }) {
     <div className="flex h-full flex-col">
       <header className="flex flex-wrap items-center gap-1 border-b-4 border-line-strong px-4 py-2">
         {agent && <AgentFace agent={agent} talking={voice === 'speaking'} />}<h1 className="mr-auto text-2xl font-bold">{agent?.custom ? <a href={'/a/' + agent.id} onClick={e => { e.preventDefault(); app.go('/a/' + agent.id) }}>{agent.name}</a> : agent?.name ?? BRAND}</h1>
+        {agent?.mine && <button className="btn-line px-3" onClick={() => app.go(`/a/${agent.id}/edit`)}><Pencil className="size-4" aria-hidden />Edit</button>}
         <LanguagePicker value={conv.language} onChange={language => { app.setLanguage(language); void patch({ language }) }} />
         <LocationPicker value={conv.location} conversation={id} onChange={l => { app.setLocation(l); setConv({ ...conv, location: l }) }} />
         <button className="btn-booth px-3" onClick={() => setCallMe(true)}><Phone className="size-4" aria-hidden />Call me</button>
