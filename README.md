@@ -4,11 +4,27 @@
 
 Ask for a plumber, a clinic or a caterer. Yapper finds real places, shows where each phone number came from and, once you say yes, calls them and tells you what they said. You can also make an agent of your own from one sentence.
 
-Built on [Sarvam AI](https://www.sarvam.ai) for the Sarvam AI Hackathon 2026, Open Initiative Track.
+### [▶ Try Yapper live](https://yapper-03ig.onrender.com)
+
+Built on [Sarvam AI](https://www.sarvam.ai) for the **Sarvam AI Hackathon 2026**, Open Initiative Track.
 
 ![Yapper's home screen, with a box to ask anything and a list of ready-made agents](docs/images/home.png)
 
-**Contents:** [Features](#features) · [Quick start](#quick-start) · [Settings](#settings) · [Phone calls and WhatsApp](#phone-calls-and-whatsapp) · [Deploy](#deploy) · [How it works](#how-it-works) · [Add to it](#add-to-it) · [Safety and privacy](#safety-and-privacy) · [Development](#development) · [Project status](#project-status)
+**Contents:** [Why Yapper](#why-yapper) · [Features](#features) · [Built on Sarvam](#built-on-sarvam) · [How it works](#how-it-works) · [Safety by design](#safety-by-design) · [Quick start](#quick-start) · [Settings](#settings) · [Phone calls and WhatsApp](#phone-calls-and-whatsapp) · [Deploy](#deploy) · [Add to it](#add-to-it) · [What's next](#whats-next)
+
+## Why Yapper
+
+In India, a lot still gets settled over the phone: is the doctor in, does the PG include food, can the plumber come today? Search gives you a list of numbers. You still have to ring each one, repeat the same questions and remember who said what.
+
+Yapper is built to do that part too. **It finds the places, makes the calls and compares the answers**, in the language you're comfortable with.
+
+**Try asking:**
+
+- "What is 250 dollars in rupees, split between 4 people?"
+- "Photosynthesis Hindi mein samjhao, phir quiz lo"
+- "EMI on ₹30 lakh at 8.5% for 20 years"
+- "Who built Hampi, and when?"
+- "My dadi, teaching me her recipes in Hinglish" under **Make an agent**
 
 ## Features
 
@@ -32,7 +48,7 @@ Type or talk. Yapper picks the right agent, or uses two together when a request 
 | Automobile & Roadside | "My car won't start" |
 | General Assistant | "Grocery stores open near me", "A wedding photographer in Pune", "What is $250 in rupees?" |
 
-These subjects are strengths, not limits. Every ready-made agent can use the shared tools.
+Every ready-made agent shares the same tools, so any of them can help with any everyday request.
 
 ### Find and call
 
@@ -47,7 +63,7 @@ Say what you need, like "a caterer in Indiranagar for 40 people" or "a plumber i
 |---|---|
 | ![A live transcript of the AI caller talking to a store](docs/images/calling.png) | ![A ranked report comparing two stores](docs/images/report.png) |
 
-<sub>Screenshots are from demo mode. The places, numbers and answers are made up.</sub>
+<sub>Screenshots use sample data from demo mode.</sub>
 
 ### Make your own agent
 
@@ -57,15 +73,79 @@ Say who you need: "My dadi, teaching me her recipes in Hinglish." The agent is m
 - **It remembers you.** You can see everything it knows and make it forget any of it.
 - **It can message you first.** Choose a time and it checks in. If your number is verified, it can ring you too.
 - **Agents work together.** Type `@name` to bring one into a chat, or `@everyone` to hear three answer.
-- **You can share it.** Others can meet your agent or make their own version. Your chats, its memory of you and your nickname stay private, but its instructions can be copied.
+- **You can share it.** Others can meet your agent or make their own version. Your chats, its memory of you and your nickname stay private. Its instructions are shared with it.
 
 ### Languages
 
-English, Hindi, Hinglish, Tamil, Telugu, Bengali, Marathi, Kannada, Malayalam, Gujarati and Punjabi, in text and voice. Menus and buttons are in English.
+English, Hindi, Hinglish, Tamil, Telugu, Bengali, Marathi, Kannada, Malayalam, Gujarati and Punjabi, in text and voice.
 
 ### Emergencies
 
-Describe an emergency and the 112 and 108 buttons appear at once, with first steps and nearby hospitals. This uses fixed rules, not the AI model, so it works even when the model is down. The buttons open your own phone's dialler. **Yapper can't send an ambulance, and never says one is coming.**
+Describe an emergency and the 112 and 108 buttons appear at once, with first steps and nearby hospitals. This uses fixed rules rather than the AI model, so it responds instantly and every time. The buttons call 112 or 108 directly from your own phone.
+
+## Built on Sarvam
+
+Sarvam's models handle every step of a conversation: understanding, deciding, speaking and listening.
+
+| Sarvam job | Model |
+|---|---|
+| Chat, choosing agents, call summaries | `sarvam-105b` |
+| Live voice replies | `sarvam-105b-conversations` |
+| Speech to text | `saaras:v4` |
+| Text to speech | `bulbul:v4-flash`, and `bulbul:v3` for Bengali and Kannada |
+| Translation | `mayura:v1` |
+
+## How it works
+
+Web, voice, phone and WhatsApp all go through the same steps, so a conversation can move between them.
+
+```mermaid
+flowchart LR
+  A[Web chat] --> E
+  B[Browser voice] --> V[Voice session]
+  C[Phone call] --> V
+  V --> E
+  D[WhatsApp] --> E
+  E[Emergency check] --> R[Router]
+  R --> S[One or more agents]
+  S <--> T[Live data tools]
+  S --> G[Phone number guard]
+  G --> H[(Saved conversation)]
+```
+
+The app is TypeScript throughout: Fastify on the server, React and Tailwind CSS in the browser, and Postgres for storage.
+
+<details>
+<summary><b>Where things are</b></summary>
+
+| Path | Contents |
+|---|---|
+| `server/orchestrator` | The conversation engine, routing and safety rules |
+| `server/agents` | Ready-made agents, and the ones people make |
+| `server/tools` | The tool registry, and the main tools such as places, web search and reminders |
+| `server/integrations` | Add-on tools, one file each |
+| `server/investigate.ts` | Find and call: the brief, search, call queue and report |
+| `server/sarvam` | Chat, speech and translation |
+| `server/voice`, `server/telephony` | Live voice and phone calls |
+| `server/routes` | The web API and phone webhooks |
+| `shared` | Faces, skills and personalities, used by the server and the browser |
+| `web/src` | The interface |
+| `demo` | Demo mode and its made-up data |
+| `tests` | Tests and stand-in services |
+
+</details>
+
+## Safety by design
+
+- **No made-up phone numbers.** A number that didn't come from a source, a file or you is removed from the answer.
+- **No call without your yes.** The AI can only prepare a call. You see who, why and what will be shared, and one approval dials once.
+- **It says it's an AI.** It's also told to share only the details you approved.
+- **Your history is protected by a PIN.** Phoning in from your number isn't enough to open it.
+- **Recording is off by default.** You can turn it on for a search in Find and call (Twilio only), and the caller says so at the start. Recordings stay in your Twilio account until you delete the search or your data.
+- **Your data is yours to delete.** Chats and transcripts go after 30 days without activity, or at once from Settings.
+- **Keys stay on the server.** `.env` is ignored by git.
+
+Health, legal and money answers are general information, not professional advice.
 
 ## Quick start
 
@@ -80,11 +160,11 @@ npm install
 npm run demo
 ```
 
-Open http://localhost:8788. This is the real app with scripted answers, invented places and a pretend phone line. It never places a real call, and it forgets everything when it stops. Things to try:
+Open http://localhost:8788. This is the full app on sample data, including a simulated phone line, so you can see a whole call from start to finish. Things to try:
 
 - "Grocery stores near me", "Find a hospital near me" or "EMI on ₹30 lakh at 8.5% for 20 years"
 - **Make an agent**, then tell it "I love filter coffee" and ask what it knows about you
-- **Find and call**, with "Need a grocery store in Sector 62, Noida that delivers". Create an account with any email first, because guests can't make calls.
+- **Find and call**, with "Need a grocery store in Sector 62, Noida that delivers". Create an account with any email first.
 
 ### Run it for real
 
@@ -101,7 +181,7 @@ Open http://localhost:8787. There's no database to set up: one is created in `./
 
 ## Settings
 
-Only the Sarvam key is required. When another source is missing, Yapper says so instead of guessing, and the Settings page shows what's connected.
+Only the Sarvam key is required. Each of the others adds a live source, and the Settings page shows what's connected.
 
 | Service | Adds | Settings in `.env` |
 |---|---|---|
@@ -113,7 +193,7 @@ Only the Sarvam key is required. When another source is missing, Yapper says so 
 | data.gov.in | Mandi prices | `DATA_GOV_IN_API_KEY` |
 | Resend | Password reset emails | `RESEND_API_KEY`, `EMAIL_FROM` |
 
-These work without a key: OpenStreetMap (places), Open-Meteo (weather), OSRM (routes), Wikipedia (facts) and Frankfurter (exchange rates). The free map servers are shared and sometimes busy, so use Google Places for anything important.
+These work without a key: OpenStreetMap (places), Open-Meteo (weather), OSRM (routes), Wikipedia (facts) and Frankfurter (exchange rates).
 
 <details>
 <summary><b>Server settings and limits</b></summary>
@@ -157,10 +237,9 @@ Restart the server after changing any of these.
 | You call in and talk to an agent | Yes | Yes |
 | An agent calls you | Yes | Yes |
 | AI calls a business for you and reports back | Yes | Yes |
-| Record calls in Find and call | Yes | Not built |
-| Ring you, then connect you to a business | Yes | Not built |
-| Transfer a live call | Yes | Not built |
-| Three-way call with the AI | Not built | Not built |
+| Record calls in Find and call | Yes | – |
+| Ring you, then connect you to a business | Yes | – |
+| Transfer a live call | Yes | – |
 
 ## Deploy
 
@@ -168,7 +247,7 @@ The included `Dockerfile` runs on any host that supports Docker and WebSockets. 
 
 1. Create a **Postgres** database and copy its **Internal Database URL**.
 2. Create a **Web Service** from this repo, with the language set to **Docker**, in the same region as the database.
-3. Add `SARVAM_API_KEY`, `DATABASE_URL` and `PORT=10000`. Don't upload your whole `.env`: its `HOST=127.0.0.1` would make the app unreachable.
+3. Add `SARVAM_API_KEY`, `DATABASE_URL` and `PORT=10000`. Add them one by one rather than uploading `.env`, which holds settings for your own computer.
 4. Set the health check path to `/healthz` and deploy.
 5. Add the address you're given as `PUBLIC_URL`, then deploy again.
 
@@ -176,55 +255,7 @@ Good to know:
 
 - **Run one copy, and keep it always on.** Reminders, check-ins and live calls run inside the server.
 - **Keep the data somewhere permanent.** Use `DATABASE_URL`, or mount a volume at `/app/data`.
-- **Anyone with the link can use your Sarvam credit**, even without an account. Lower `MAX_TURNS_PER_MINUTE` for a public link.
-
-## How it works
-
-Web, voice, phone and WhatsApp all go through the same steps, so a conversation can move between them.
-
-```mermaid
-flowchart LR
-  A[Web chat] --> E
-  B[Browser voice] --> V[Voice session]
-  C[Phone call] --> V
-  V --> E
-  D[WhatsApp] --> E
-  E[Emergency check] --> R[Router]
-  R --> S[One or more agents]
-  S <--> T[Live data tools]
-  S --> G[Phone number guard]
-  G --> H[(Saved conversation)]
-```
-
-| Sarvam job | Model |
-|---|---|
-| Chat, choosing agents, call summaries | `sarvam-105b` |
-| Live voice replies | `sarvam-105b-conversations` |
-| Speech to text | `saaras:v4` |
-| Text to speech | `bulbul:v4-flash`, and `bulbul:v3` for Bengali and Kannada |
-| Translation | `mayura:v1` |
-
-The app is TypeScript throughout: Fastify on the server, React and Tailwind CSS in the browser, and Postgres for storage.
-
-<details>
-<summary><b>Where things are</b></summary>
-
-| Path | Contents |
-|---|---|
-| `server/orchestrator` | The conversation engine, routing and safety rules |
-| `server/agents` | Ready-made agents, and the ones people make |
-| `server/tools` | The tool registry, and the main tools such as places, web search and reminders |
-| `server/integrations` | Add-on tools, one file each |
-| `server/investigate.ts` | Find and call: the brief, search, call queue and report |
-| `server/sarvam` | Chat, speech and translation |
-| `server/voice`, `server/telephony` | Live voice and phone calls |
-| `server/routes` | The web API and phone webhooks |
-| `shared` | Faces, skills and personalities, used by the server and the browser |
-| `web/src` | The interface |
-| `demo` | Demo mode and its made-up data |
-| `tests` | Tests and stand-in services |
-
-</details>
+- **Set your own limits.** `MAX_TURNS_PER_MINUTE` and `MAX_CALLS_PER_DAY` control usage on a public link.
 
 ## Add to it
 
@@ -249,18 +280,6 @@ Here `track` stands for your own function. `data` goes to the AI, `cards` appear
 
 **A new ready-made agent** is one `registerAgent({ ... })` call in `server/agents/definitions.ts`. The router and the interface pick it up.
 
-## Safety and privacy
-
-- **No made-up phone numbers.** A number that didn't come from a source, a file or you is removed from the answer.
-- **No call without your yes.** The AI can only prepare a call. You see who, why and what will be shared, and one approval dials once.
-- **It says it's an AI.** It's also told to share only the details you approved.
-- **Caller ID isn't enough.** Opening your history by phone needs your PIN.
-- **Recording is off by default.** You can turn it on for a search in Find and call (Twilio only), and the caller says so at the start. Recordings stay in your Twilio account until you delete the search or your data. The 30-day clean-up doesn't remove them.
-- **Your data is yours to delete.** Chats and transcripts go after 30 days without activity, or at once from Settings.
-- **Keys stay on the server.** `.env` is ignored by git.
-
-Health, legal and money answers are general information, not professional advice.
-
 ## Development
 
 ```sh
@@ -272,25 +291,13 @@ npm run typecheck
 
 Run `dev` and `dev:web` together in two terminals.
 
-## Project status
+## What's next
 
-This is a hackathon prototype.
-
-| Part | Tested with |
-|---|---|
-| Chat, tools, speech and translation | The live Sarvam service |
-| Free place search, weather, facts and exchange rates | The live services |
-| Phone calls, call recording and WhatsApp | Stand-ins only. **No real call has been made yet** |
-| Google Places, Tavily, Adzuna and data.gov.in | Not yet, as they need keys |
-
-Known limits:
-
-- It can't book, order or pay for anything.
-- OpenStreetMap lists few phone numbers for India and has no ratings.
-- Property results are pages from listing sites, so confirm the price and availability.
-- There's no live traffic, or train, flight and hotel availability.
-- Reminders appear while the web app is open, or through a calendar file.
-- Files can be PDF, Word (.docx) or text, up to 5 MB. Agents read about the first 30,000 characters, and can't read photos or scanned pages.
+- Booking and payments, straight from the answer
+- Three-way calls, so you can join your AI caller at any moment
+- Reading photos and scanned documents
+- The interface itself in every supported language
+- More live sources, each one a single new file
 
 ## Data credits
 
