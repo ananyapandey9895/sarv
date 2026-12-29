@@ -4,7 +4,7 @@
 
 Ask for a plumber, a clinic or a caterer. Yapper finds real places, shows where each phone number came from and, once you say yes, calls them and tells you what they said. You can also make an agent of your own from one sentence.
 
-### [▶ Try Yapper live](https://yapper-03ig.onrender.com)
+### [▶ Try Yapper live](https://yapper-ex4w.onrender.com) &nbsp;·&nbsp; [🎥 Watch the demo video](https://drive.google.com/drive/folders/1ee2vV4FktyiYeW3l5LnXAhYSowdofv2m)
 
 Built on [Sarvam AI](https://www.sarvam.ai) for the **Sarvam AI Hackathon 2026**, Open Initiative Track.
 
@@ -212,34 +212,29 @@ These work without a key: OpenStreetMap (places), Open-Meteo (weather), OSRM (ro
 
 </details>
 
-## Phone calls and WhatsApp
+## Phone calls
 
-Calls need a public https address in `PUBLIC_URL`. To test from your own computer, install `cloudflared` and run `cloudflared tunnel --url http://localhost:8787`. That address changes on every restart, so update `PUBLIC_URL` and the webhooks each time.
+Real phone calls run over **LiveKit** (the real-time layer) with a **SIP trunk** that reaches the phone network. The agent joins the call in the same server process, so a plain `npm start` powers live calls, with no separate worker. We use **Plivo** as the SIP trunk, but any SIP provider (Telnyx, Twilio Elastic SIP, a carrier) connects the same way.
 
-**Twilio**
+1. Create a free **LiveKit Cloud** project at [cloud.livekit.io](https://cloud.livekit.io) and copy its URL and API key and secret.
+2. Create an **outbound SIP trunk** at your provider (for Plivo: Zentrunk, Outbound Trunk, Credentials auth) and buy a caller-ID number.
+3. Set these in `.env`:
+   ```
+   TELEPHONY_PROVIDER=livekit
+   LIVEKIT_URL=wss://YOUR-PROJECT.livekit.cloud
+   LIVEKIT_API_KEY=...
+   LIVEKIT_API_SECRET=...
+   LIVEKIT_SIP_TRUNK_ID=ST_...     # the LiveKit outbound trunk pointing at your provider
+   LIVEKIT_SIP_NUMBER=+91...        # your caller-ID number
+   ```
+4. Restart the server. No public `PUBLIC_URL` or webhooks are needed: LiveKit reaches its server directly.
 
-1. Set `TELEPHONY_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_PHONE_NUMBER`.
-2. In the Twilio console, set "A call comes in" on your number to `PUBLIC_URL/telephony/twilio/voice` (POST).
-3. Allow calls to India under Voice geographic permissions.
-4. For WhatsApp, set `TWILIO_WHATSAPP_NUMBER` and point incoming messages to `PUBLIC_URL/telephony/twilio/whatsapp`.
-
-Twilio can call India only from a [non-Indian number](https://www.twilio.com/en-us/guidelines/in/voice), and the person called must have agreed to be contacted. A trial account can call only numbers you've verified with Twilio.
-
-**Exotel**
-
-1. Set `TELEPHONY_PROVIDER=exotel` and the `EXOTEL_` values.
-2. Ask Exotel to enable the Voicebot applet, and point it at `wss://YOUR_HOST/telephony/exotel/stream/in-YOUR_EXOTEL_STREAM_SECRET`.
-
-Restart the server after changing any of these.
-
-| What it can do | Twilio | Exotel |
-|---|---|---|
-| You call in and talk to an agent | Yes | Yes |
-| An agent calls you | Yes | Yes |
-| AI calls a business for you and reports back | Yes | Yes |
-| Record calls in Find and call | Yes | – |
-| Ring you, then connect you to a business | Yes | – |
-| Transfer a live call | Yes | – |
+| What it can do | LiveKit |
+|---|---|
+| An agent calls a person and holds the conversation | Yes |
+| AI calls a business for you and reports back, with a summary | Yes |
+| Live transcript as the call happens | Yes |
+| You call in and talk to an agent | Yes |
 
 ## Deploy
 
