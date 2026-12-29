@@ -23,6 +23,8 @@ import { callMe, conversationTurn } from './telephony/service.ts'
 import { notify } from './bus.ts'
 import { VoiceSession } from './voice/session.ts'
 
+const GATE_HTML = `<!doctype html><html lang=en><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><title>Yapper · private preview</title><style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;background:#f5f2e8;color:#292631;font:16px/1.5 system-ui,-apple-system,sans-serif;padding:24px;text-align:center}form{display:grid;gap:10px;min-width:min(320px,82vw)}input{padding:12px;border:3px solid #292631;background:#fffdf5;font:inherit}button{padding:12px;border:0;background:#3d7d57;color:#fff;font:700 16px system-ui;cursor:pointer}h1{font-size:30px;margin:0}p{margin:0;color:#514d58}#e{color:#c2272d;min-height:20px;font-weight:600}</style></head><body><h1>Yapper</h1><p>Private preview. Enter the access code to continue.</p><form onsubmit="return go(event)"><input id=u placeholder=Username autocomplete=username autofocus><input id=p type=password placeholder=Password autocomplete=current-password><button>Enter</button><div id=e></div></form><script>async function go(ev){ev.preventDefault();const r=await fetch('/gate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({user:u.value,pass:p.value})});if(r.ok){location.replace('/')}else{document.getElementById('e').textContent='Wrong username or password.'}return false}</script></body></html>`
+
 export async function buildApp(dbDir?: string) {
   await initDb(dbDir)
   const app = Fastify({ logger: false, bodyLimit: 1_000_000, trustProxy: ['loopback', 'linklocal', 'uniquelocal'] }) // Hosting services put their proxy on a private address.
@@ -37,6 +39,20 @@ export async function buildApp(dbDir?: string) {
     rep.header('x-content-type-options', 'nosniff').header('referrer-policy', 'strict-origin-when-cross-origin').header('x-frame-options', 'DENY').header('permissions-policy', 'microphone=(self), geolocation=(self), camera=()')
     if (r.method !== 'GET' && r.url.startsWith('/api/') && !sameOrigin(r.headers.origin, r.headers.host)) return rep.code(403).send({ error: 'Request blocked.' })
   })
+  // Optional private-preview gate: when ACCESS_USER/ACCESS_PASS are set, the whole site is locked behind one shared login.
+  const gateTok = config.access.user && config.access.pass ? sha(`${config.access.user}:${config.access.pass}`) : ''
+  if (gateTok) {
+    app.post('/gate', async (r, rep) => {
+      const b = (r.body ?? {}) as { user?: string; pass?: string }
+      if (b.user === config.access.user && b.pass === config.access.pass) return rep.setCookie('gate', gateTok, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 2_592_000, secure: !!config.publicUrl }).send({ ok: true })
+      return rep.code(401).send({ error: 'Wrong username or password.' })
+    })
+    app.addHook('onRequest', async (r, rep) => {
+      if (r.url === '/gate' || r.url === '/healthz' || r.cookies.gate === gateTok) return
+      if (r.method !== 'GET' || r.url.startsWith('/api/') || r.url.startsWith('/telephony/')) return rep.code(401).send({ error: 'This is a private preview. Enter the access code to continue.' })
+      return rep.type('text/html').send(GATE_HTML)
+    })
+  }
   apiRoutes(app)
   telephonyRoutes(app)
   investigationJobs(app)
@@ -55,6 +71,7 @@ export async function buildApp(dbDir?: string) {
       if (path === '/telephony/twilio/stream') return open(twilioStream)
       if (path.startsWith('/telephony/exotel/stream/')) return open(ws => exotelStream(ws, path.split('/').pop()!))
       const cookies = app.parseCookie(req.headers.cookie ?? '')
+      if (gateTok && cookies.gate !== gateTok) return socket.end('HTTP/1.1 401 Unauthorized\r\n\r\n')
       const user = sameOrigin(req.headers.origin, req.headers.host) ? await userFromToken(cookies[COOKIE]) : undefined
       if (user && path === '/ws/events') return open(ws => { const off = subscribe(user.id, e => ws.readyState === ws.OPEN && ws.send(JSON.stringify(e))); const t = setInterval(() => ws.ping(), 30_000); ws.on('close', () => { off(); clearInterval(t) }) })
       if (user && path === '/ws/voice') {

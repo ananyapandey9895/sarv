@@ -38,6 +38,8 @@ export const config = {
     // Blank means the agent auto-joins every room (best for the free playground test). Set a name only for explicit SIP dispatch.
     agentName: env('LIVEKIT_AGENT_NAME'),
   },
+  // When both are set, the whole site is locked behind this one shared code (e.g. for private judging). Blank means open to all.
+  access: { user: env('ACCESS_USER'), pass: env('ACCESS_PASS') },
   twilio: {
     base: env('TWILIO_BASE_URL', 'https://api.twilio.com'),
     sid: env('TWILIO_ACCOUNT_SID'), token: env('TWILIO_AUTH_TOKEN'),

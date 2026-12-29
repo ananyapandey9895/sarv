@@ -1,4 +1,4 @@
-<h1><img src="web/public/icon.svg" width="34" alt=""> Yapper</h1>
+<h1><img src="web/public/yapper.png" width="40" alt=""> Yapper</h1>
 
 **AI agents that find things out and make the phone calls for you, in your own language.**
 
@@ -10,7 +10,7 @@ Built on [Sarvam AI](https://www.sarvam.ai) for the **Sarvam AI Hackathon 2026**
 
 ![Yapper's home screen, with a box to ask anything and a list of ready-made agents](docs/images/home.png)
 
-**Contents:** [Why Yapper](#why-yapper) · [Features](#features) · [Built on Sarvam](#built-on-sarvam) · [How it works](#how-it-works) · [Safety by design](#safety-by-design) · [Quick start](#quick-start) · [Settings](#settings) · [Phone calls and WhatsApp](#phone-calls-and-whatsapp) · [Deploy](#deploy) · [Add to it](#add-to-it) · [What's next](#whats-next)
+**Contents:** [Why Yapper](#why-yapper) · [Features](#features) · [Built on Sarvam](#built-on-sarvam) · [How it works](#how-it-works) · [Safety by design](#safety-by-design) · [Quick start](#quick-start) · [Settings](#settings) · [Phone calls](#phone-calls) · [Deploy](#deploy) · [Add to it](#add-to-it) · [What's next](#whats-next)
 
 ## Why Yapper
 
@@ -141,7 +141,7 @@ The app is TypeScript throughout: Fastify on the server, React and Tailwind CSS 
 - **No call without your yes.** The AI can only prepare a call. You see who, why and what will be shared, and one approval dials once.
 - **It says it's an AI.** It's also told to share only the details you approved.
 - **Your history is protected by a PIN.** Phoning in from your number isn't enough to open it.
-- **Recording is off by default.** You can turn it on for a search in Find and call (Twilio only), and the caller says so at the start. Recordings stay in your Twilio account until you delete the search or your data.
+- **Recording is off by default.** Where the telephony provider supports it, you can turn it on for a search in Find and call, and the caller says so at the start.
 - **Your data is yours to delete.** Chats and transcripts go after 30 days without activity, or at once from Settings.
 - **Keys stay on the server.** `.env` is ignored by git.
 
@@ -188,7 +188,7 @@ Only the Sarvam key is required. Each of the others adds a live source, and the 
 | **Sarvam AI** | Chat, voice and translation. **Required** | `SARVAM_API_KEY` |
 | **Google Places** | Ratings, opening hours and many more phone numbers. **Recommended** | `GOOGLE_PLACES_API_KEY` |
 | **Tavily** | Web search, reading pages, property and government sites. **Recommended** | `TAVILY_API_KEY` |
-| Twilio or Exotel | Phone calls, and WhatsApp through Twilio | [See below](#phone-calls-and-whatsapp) |
+| LiveKit + Plivo | Real phone calls over SIP | [See below](#phone-calls) |
 | Adzuna | Job listings | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` |
 | data.gov.in | Mandi prices | `DATA_GOV_IN_API_KEY` |
 | Resend | Password reset emails | `RESEND_API_KEY`, `EMAIL_FROM` |
@@ -212,34 +212,31 @@ These work without a key: OpenStreetMap (places), Open-Meteo (weather), OSRM (ro
 
 </details>
 
-## Phone calls and WhatsApp
+## Phone calls
 
-Calls need a public https address in `PUBLIC_URL`. To test from your own computer, install `cloudflared` and run `cloudflared tunnel --url http://localhost:8787`. That address changes on every restart, so update `PUBLIC_URL` and the webhooks each time.
+Real phone calls run over **LiveKit** (the real-time layer) with a **SIP trunk** that reaches the phone network. The agent joins the call in the same server process, so a plain `npm start` powers live calls, no separate worker. We use **Plivo** as the SIP trunk, but any SIP provider (Telnyx, Twilio Elastic SIP, a carrier) works the same way.
 
-**Twilio**
+1. Create a free **LiveKit Cloud** project at [cloud.livekit.io](https://cloud.livekit.io) and copy its URL and API key/secret.
+2. Create an **outbound SIP trunk** at your provider (e.g. Plivo → Zentrunk → Outbound Trunk, Credentials auth) and buy a caller-ID number.
+3. Set `.env`:
+   ```
+   TELEPHONY_PROVIDER=livekit
+   LIVEKIT_URL=wss://YOUR-PROJECT.livekit.cloud
+   LIVEKIT_API_KEY=...
+   LIVEKIT_API_SECRET=...
+   LIVEKIT_SIP_TRUNK_ID=ST_...     # created from your provider trunk
+   LIVEKIT_SIP_NUMBER=+91...        # your caller-ID number
+   ```
+4. Restart the server. No public `PUBLIC_URL` or webhooks are needed: LiveKit reaches its server directly.
 
-1. Set `TELEPHONY_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_PHONE_NUMBER`.
-2. In the Twilio console, set "A call comes in" on your number to `PUBLIC_URL/telephony/twilio/voice` (POST).
-3. Allow calls to India under Voice geographic permissions.
-4. For WhatsApp, set `TWILIO_WHATSAPP_NUMBER` and point incoming messages to `PUBLIC_URL/telephony/twilio/whatsapp`.
+Agents only call numbers you approve, always say they are an AI, and share only the details you allow.
 
-Twilio can call India only from a [non-Indian number](https://www.twilio.com/en-us/guidelines/in/voice), and the person called must have agreed to be contacted. A trial account can call only numbers you've verified with Twilio.
-
-**Exotel**
-
-1. Set `TELEPHONY_PROVIDER=exotel` and the `EXOTEL_` values.
-2. Ask Exotel to enable the Voicebot applet, and point it at `wss://YOUR_HOST/telephony/exotel/stream/in-YOUR_EXOTEL_STREAM_SECRET`.
-
-Restart the server after changing any of these.
-
-| What it can do | Twilio | Exotel |
-|---|---|---|
-| You call in and talk to an agent | Yes | Yes |
-| An agent calls you | Yes | Yes |
-| AI calls a business for you and reports back | Yes | Yes |
-| Record calls in Find and call | Yes | – |
-| Ring you, then connect you to a business | Yes | – |
-| Transfer a live call | Yes | – |
+| What it can do | LiveKit |
+|---|---|
+| An agent calls a person and talks to them | Yes |
+| AI calls a business for you and reports back, with a summary | Yes |
+| Live transcript as the call happens | Yes |
+| You call in and talk to an agent | Yes |
 
 ## Deploy
 
