@@ -17,7 +17,7 @@ services:
     name: yapper
     runtime: docker
     dockerfilePath: ./Dockerfile
-    branch: akarsh-livekit-calling   # deploy code from the feature branch
+    branch: main   # deploy the gated, best code from main
     plan: free
     healthCheckPath: /
     autoDeploy: true
@@ -33,6 +33,12 @@ services:
           property: connectionString
       # PORT is provided by Render automatically; server reads it via config.port
       # ---- Fill these in the dashboard (sync:false = not committed to git):
+      # Gate: set BOTH to lock the whole site (pages, API and calls) behind
+      # one shared login. Leave blank to make the site public.
+      - key: ACCESS_USER
+        sync: false
+      - key: ACCESS_PASS
+        sync: false
       - key: SARVAM_API_KEY
         sync: false
       - key: PUBLIC_URL
