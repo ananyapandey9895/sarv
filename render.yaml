@@ -1,27 +1,32 @@
-# Render blueprint — free single-service deploy.
-# One free web service runs BOTH the Fastify app and the LiveKit agent worker
-# (the worker runs in the background; the web server is the foreground process,
-# so if it crashes Render restarts the container).
+# Render blueprint — deploy with the Render dashboard "New +" > "Blueprint", or `render blueprint launch`.
+# Two services are built from the single Dockerfile in this repo:
+#   - yapper-web:   the Fastify app + WebSockets, serving the built web UI
+#   - yapper-agent: the always-on LiveKit agent worker (phone calling)
 #
-# Free tier limits: no persistent disk (the embedded PGlite DB resets on each
-# redeploy) and the service sleeps after ~15 min of inactivity.
+# The embedded Postgres (PGlite) lives on a persistent disk so data survives
+# redeploys. NOTE: disks require a paid instance type (starter or higher).
 services:
   - type: web
-    name: yapper
+    name: yapper-web
     runtime: docker
     dockerfilePath: ./Dockerfile
     branch: akarsh-livekit-calling   # deploy code from the feature branch
-    plan: free
+    plan: starter            # required for the persistent disk below
     healthCheckPath: /
     autoDeploy: true
-    dockerCommand: sh -c "npm run agent & node server/index.ts"
+    disk:
+      name: yapper-data
+      mountPath: /data
+      sizeGB: 1
     envVars:
       - key: HOST
         value: 0.0.0.0
       - key: NODE_ENV
         value: production
+      - key: DATA_DIR
+        value: /data/pg      # embedded DB on the persistent disk
       # PORT is provided by Render automatically; server reads it via config.port
-      # ---- Fill these in the dashboard (sync:false = not committed to git):
+      # ---- Fill these in the dashboard (marked sync:false so they aren't committed):
       - key: SARVAM_API_KEY
         sync: false
       - key: PUBLIC_URL
@@ -42,3 +47,25 @@ services:
         sync: false
       - key: DATA_GOV_IN_API_KEY
         sync: false
+
+  - type: worker
+    name: yapper-agent
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerCommand: npm run agent
+    branch: akarsh-livekit-calling   # deploy code from the feature branch
+    plan: starter
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_AGENT_NAME
+        value: yapper-agent
