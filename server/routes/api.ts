@@ -27,6 +27,12 @@ export async function requireUser(r: FastifyRequest): Promise<User> {
   if (!u) throw new HttpError(401, 'Your session has ended. Reload the page.')
   return u
 }
+/** Placing real phone calls needs a real account, not an anonymous guest session. */
+export async function requireAccount(r: FastifyRequest): Promise<User> {
+  const u = await requireUser(r)
+  if (u.is_guest) throw new HttpError(401, 'Create a free account or sign in to make calls.')
+  return u
+}
 const body = <S extends z.ZodType>(s: S, r: FastifyRequest): z.infer<S> => {
   const p = s.safeParse(r.body ?? {})
   if (!p.success) throw new HttpError(400, p.error.issues[0].message)
@@ -197,7 +203,7 @@ export function apiRoutes(app: FastifyInstance) {
     return shown(x)
   })
   app.post('/api/investigations/:id/launch', tight, async r => {
-    const u = await requireUser(r), x = await investigation(r, u)
+    const u = await requireAccount(r), x = await investigation(r, u)
     if (!provider()) throw new HttpError(400, `Phone calling is not set up on this server. Missing: ${missingTelephony().join(', ') || 'an https PUBLIC_URL'}.`)
     await launch(x, u)
     return shown(x)
@@ -211,7 +217,7 @@ export function apiRoutes(app: FastifyInstance) {
   })
   /** Rings the user's own verified phone, then connects this contact. Pressing the button is the approval. */
   app.post('/api/investigations/:id/connect', tight, async r => {
-    const u = await requireUser(r), x = await investigation(r, u), b = body(z.object({ contact: z.string().max(60) }), r)
+    const u = await requireAccount(r), x = await investigation(r, u), b = body(z.object({ contact: z.string().max(60) }), r)
     const c = x.candidates.find(k => k.id === b.contact), to = callable(c?.phone)
     if (!c || !to) throw new HttpError(400, 'This contact has no number that can be called.')
     const call: CallRequest = { mode: 'bridge', to, name: c.name, purpose: x.brief?.requirement ?? x.goal.slice(0, 300), share: [], source: c.source, language: c.language }, aid = id()
@@ -263,12 +269,12 @@ export function apiRoutes(app: FastifyInstance) {
 
   // ---- calls: nothing dials without one of these explicit requests
   app.post('/api/calls/me', tight, async r => {
-    const u = await requireUser(r), b = body(z.object({ conversationId: z.string(), phone: z.string().max(20).optional() }), r)
+    const u = await requireAccount(r), b = body(z.object({ conversationId: z.string(), phone: z.string().max(20).optional() }), r)
     const c = await getConversation(b.conversationId, u.id)
     if (!c) throw new HttpError(404, 'Conversation not found.')
     return publicCall(await callMe(u, c, b.phone).catch(e => { throw new HttpError(400, errText(e)) }))
   })
-  app.post('/api/actions/:id/approve', tight, async r => { const u = await requireUser(r); const x = await executeAction((r.params as any).id, u).catch(e => { throw new HttpError(400, errText(e)) }); return { message: x.message, call: x.call && publicCall(x.call) } })
+  app.post('/api/actions/:id/approve', tight, async r => { const u = await requireAccount(r); const x = await executeAction((r.params as any).id, u).catch(e => { throw new HttpError(400, errText(e)) }); return { message: x.message, call: x.call && publicCall(x.call) } })
   app.post('/api/actions/:id/cancel', async r => { const u = await requireUser(r); await q(`update actions set status='cancelled' where id=$1 and user_id=$2 and status='pending'`, [(r.params as any).id, u.id]); return { ok: true } })
   app.get('/api/calls', async r => { const u = await requireUser(r); return (await q<CallRow>('select * from calls where user_id=$1 order by created desc limit 50', [u.id])).map(publicCall) })
 
